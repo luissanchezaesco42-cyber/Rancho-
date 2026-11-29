@@ -1,0 +1,9 @@
+# Modelos de voz (los descarga setup.sh)
+modelos/*.onnx
+modelos/*.bin
+# Generados
+__pycache__/
+seg/
+mix.wav
+*.tmp.mp4
+out_silent.mp4
