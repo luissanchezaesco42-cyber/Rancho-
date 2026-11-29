@@ -7,3 +7,8 @@ seg/
 mix.wav
 *.tmp.mp4
 out_silent.mp4
+p[AB].png
+f[0-9]*.png
+timeline.json
+final_check.png
+preview.png
