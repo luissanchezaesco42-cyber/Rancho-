@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.ContadorPatch" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">#0B5FFF</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSecondary">#0B5FFF</item>
+        <item name="android:statusBarColor">#0A1020</item>
+        <item name="android:windowBackground">#0A1020</item>
+    </style>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Contador Patch</string>
+    <string name="total_label">TOTAL</string>
+    <string name="hint_scan">Apunta a la etiqueta de UNA bolsa</string>
+    <string name="empty_list">Aún no hay escaneos</string>
+    <string name="action_export">Exportar</string>
+    <string name="action_reset">Reiniciar</string>
+    <string name="reset_title">¿Reiniciar el conteo?</string>
+    <string name="reset_message">Se borrarán todos los modelos y cantidades.</string>
+    <string name="yes">Sí, borrar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="camera_needed">Se necesita permiso de cámara para escanear</string>
+    <string name="grant">Dar permiso</string>
+    <string name="csv_subject">Conteo de patch cords</string>
+</resources>
