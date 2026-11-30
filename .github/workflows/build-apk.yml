@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -27,3 +30,13 @@ jobs:
         with:
           name: ContadorPatch-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+      - name: Commit APK to dist/ (branch only)
+        if: github.ref_type == 'branch' && startsWith(github.ref_name, 'ccr-')
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk dist/ContadorPatch.apk
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add dist/ContadorPatch.apk
+          git commit -m "Add built APK [skip ci]" || echo "no changes"
+          git push
