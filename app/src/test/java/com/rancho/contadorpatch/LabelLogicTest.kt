@@ -8,28 +8,43 @@ import org.junit.Test
 
 class LabelLogicTest {
 
+    // Valores reales leídos por ML Kit en una etiqueta CommScope
+    private val product = "]C11PNPC06UVDB-BL010F"
+    private val upc = "]C13P191516140202"
+    private val qty = "]C11EA"
+
     @Test
-    fun usesProductCodeWithPrefix1P() {
-        val label = listOf("191516031272", "1PNPC6ASZDB-BL001M", "Q1")
-        assertEquals("NPC6ASZDB-BL001M", LabelLogic.pickProductCode(label))
+    fun usesOnlyProductCodeFromFullLabel() {
+        assertEquals("NPC06UVDB-BL010F", LabelResolver().resolve(listOf(upc, qty, product)))
     }
 
     @Test
-    fun usesAlphanumericWhenNoPrefix() {
-        val label = listOf("191516031272", "NPC6ASZDB-BL001M", "1")
-        assertEquals("NPC6ASZDB-BL001M", LabelLogic.pickProductCode(label))
+    fun ignoresUpcAndQuantityAlone() {
+        val r = LabelResolver()
+        assertNull(r.resolve(listOf(upc)))
+        assertNull(r.resolve(listOf(qty)))
+        assertNull(r.resolve(listOf(upc, qty)))
     }
 
     @Test
-    fun fallsBackToLongNumericAndIgnoresQuantity() {
-        assertEquals("191516031272", LabelLogic.pickProductCode(listOf("1", "191516031272")))
+    fun learnsUpcAndResolvesItLater() {
+        val r = LabelResolver()
+        assertEquals("NPC06UVDB-BL010F", r.resolve(listOf(upc, product)))
+        assertEquals("NPC06UVDB-BL010F", r.resolve(listOf(upc)))
     }
 
     @Test
-    fun ignoresQuantityOnlyAndEmpty() {
-        assertNull(LabelLogic.pickProductCode(listOf("1")))
-        assertNull(LabelLogic.pickProductCode(emptyList()))
-        assertNull(LabelLogic.pickProductCode(listOf("  ")))
+    fun unprefixedLabelsFallBackToLongestCode() {
+        val r = LabelResolver()
+        assertEquals("10024821", r.resolve(listOf("10024821")))
+        assertEquals("NPC6ASZDB-BL001M", r.resolve(listOf("191516031272", "NPC6ASZDB-BL001M", "1")))
+        assertNull(r.resolve(emptyList()))
+    }
+
+    @Test
+    fun normalizeStripsAimPrefix() {
+        assertEquals("1PABC", LabelLogic.normalize("]C11PABC"))
+        assertEquals("ABC", LabelLogic.normalize("  ABC "))
     }
 
     @Test

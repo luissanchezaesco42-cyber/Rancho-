@@ -44,6 +44,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var previewView: PreviewView
 
     private val gate = ScanGate()
+    private val resolver = LabelResolver()
     private val handler = Handler(Looper.getMainLooper())
     private val hideFlash = Runnable { flashView.visibility = View.INVISIBLE }
     private lateinit var cameraExecutor: ExecutorService
@@ -132,7 +133,7 @@ class MainActivity : AppCompatActivity() {
 
     /** Se llama en el hilo principal con todos los códigos vistos en un fotograma. */
     private fun onCodes(values: List<String>) {
-        val key = LabelLogic.pickProductCode(values) ?: return
+        val key = resolver.resolve(values) ?: return
         if (!gate.accept(key, SystemClock.elapsedRealtime())) return
         store.add(key, 1)
         refresh()

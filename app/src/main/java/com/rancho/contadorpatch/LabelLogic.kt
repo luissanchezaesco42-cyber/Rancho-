@@ -3,24 +3,10 @@ package com.rancho.contadorpatch
 /** Lógica pura (sin Android) para que se pueda probar en la JVM. */
 object LabelLogic {
 
-    /**
-     * Una etiqueta CommScope trae varios códigos de barras (1P producto, 3P UPC, Q cantidad).
-     * Devuelve la clave del modelo o null si no hay un código utilizable.
-     * Prioridad: código con prefijo "1P" -> alfanumérico -> numérico largo (UPC).
-     */
-    fun pickProductCode(values: List<String>): String? {
-        val clean = values.map { it.trim() }.filter { it.isNotEmpty() }
-        if (clean.isEmpty()) return null
+    private val AIM_PREFIX = Regex("^\\][A-Za-z][0-9A-Za-z]")
 
-        clean.firstOrNull { it.length > 2 && it.startsWith("1P", ignoreCase = true) }
-            ?.let { return it.substring(2).trim() }
-
-        clean.filter { c -> c.any { it.isLetter() } }
-            .maxByOrNull { it.length }
-            ?.let { return it }
-
-        return clean.filter { it.length >= 6 }.maxByOrNull { it.length }
-    }
+    /** Quita el identificador de simbología AIM que ML Kit deja delante (por ejemplo "]C1"). */
+    fun normalize(raw: String): String = raw.trim().replace(AIM_PREFIX, "").trim()
 
     /** Genera el texto CSV: modelo,cantidad + fila de total. */
     fun toCsv(counts: Map<String, Int>): String {
@@ -28,6 +14,36 @@ object LabelLogic {
         for ((k, v) in counts) sb.append('"').append(k.replace("\"", "\"\"")).append("\",").append(v).append('\n')
         sb.append("TOTAL,").append(counts.values.sum()).append('\n')
         return sb.toString()
+    }
+}
+
+/**
+ * Una etiqueta CommScope trae varios códigos de barras: 1P (producto), 3P (UPC) y cantidad.
+ * Solo el producto identifica el modelo. El UPC se aprende cuando se ve junto al producto,
+ * para poder reconocer la bolsa aunque en un fotograma solo salga el UPC.
+ */
+class LabelResolver {
+    private val upcToProduct = HashMap<String, String>()
+
+    /** Devuelve la clave del modelo o null si el fotograma no permite identificar una bolsa. */
+    fun resolve(rawValues: List<String>): String? {
+        val codes = rawValues.map { LabelLogic.normalize(it) }.filter { it.isNotEmpty() }
+
+        val product = codes.firstOrNull { it.length > 2 && it.startsWith("1P", ignoreCase = true) }
+            ?.substring(2)?.trim()?.takeIf { it.isNotEmpty() }
+        val upc = codes.firstOrNull { it.length > 2 && it.startsWith("3P", ignoreCase = true) }
+            ?.substring(2)?.trim()?.takeIf { it.isNotEmpty() }
+
+        if (product != null) {
+            if (upc != null) upcToProduct[upc] = product
+            return product
+        }
+        if (upc != null) return upcToProduct[upc] // UPC sin producto conocido: se ignora
+
+        // Etiquetas sin prefijos: código más largo (alfanumérico primero). Descarta cantidades cortas.
+        val others = codes.filter { it.length >= 6 }
+        return others.filter { c -> c.any { it.isLetter() } }.maxByOrNull { it.length }
+            ?: others.maxByOrNull { it.length }
     }
 }
 

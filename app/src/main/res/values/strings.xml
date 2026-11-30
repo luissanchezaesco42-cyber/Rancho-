@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Contador Patch</string>
     <string name="total_label">TOTAL</string>
-    <string name="hint_scan">Apunta a la etiqueta de UNA bolsa</string>
+    <string name="hint_scan">Una bolsa a la vez: muestra el código de arriba (1P)</string>
     <string name="empty_list">Aún no hay escaneos</string>
     <string name="action_export">Exportar</string>
     <string name="action_reset">Reiniciar</string>
