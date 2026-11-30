@@ -48,17 +48,34 @@ class LabelResolver {
 }
 
 /**
- * Evita contar dos veces la misma bolsa mientras sigue frente a la cámara.
- * Un mismo código vuelve a contar solo si desapareció de la vista más de [gapMs].
+ * Cuenta UNA vez por presencia de bolsa. Mientras la cámara vea cualquier código de barras se
+ * considera la misma bolsa; solo tras [gapMs] sin ver ningún código empieza una presencia nueva.
+ * El código de producto debe leerse igual en [confirmations] fotogramas seguidos (descarta lecturas borrosas).
  */
-class ScanGate(private val gapMs: Long = 800) {
-    private var lastKey: String? = null
-    private var lastSeen = 0L
+class ScanGate(private val gapMs: Long = 1000, private val confirmations: Int = 2) {
+    private var lastAnySeen = Long.MIN_VALUE / 2
+    private var counted = false
+    private var candidate: String? = null
+    private var hits = 0
 
-    fun accept(key: String, nowMs: Long): Boolean {
-        val ok = key != lastKey || nowMs - lastSeen > gapMs
-        lastKey = key
-        lastSeen = nowMs
-        return ok
+    /** Devuelve true si este fotograma debe sumar 1. */
+    fun onFrame(anyCode: Boolean, key: String?, nowMs: Long): Boolean {
+        if (!anyCode) return false
+        if (nowMs - lastAnySeen > gapMs) {
+            counted = false
+            candidate = null
+            hits = 0
+        }
+        lastAnySeen = nowMs
+        if (counted || key == null) return false
+        if (key == candidate) hits++ else {
+            candidate = key
+            hits = 1
+        }
+        if (hits >= confirmations) {
+            counted = true
+            return true
+        }
+        return false
     }
 }

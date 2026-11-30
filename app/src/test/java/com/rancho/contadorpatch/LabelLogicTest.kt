@@ -48,13 +48,32 @@ class LabelLogicTest {
     }
 
     @Test
-    fun gateCountsOncePerBagButAgainAfterGap() {
-        val gate = ScanGate(800)
-        assertTrue(gate.accept("A", 0))
-        assertFalse(gate.accept("A", 300))   // misma bolsa, sigue en vista
-        assertFalse(gate.accept("A", 900))   // seguía visible (último visto 300)
-        assertTrue(gate.accept("A", 2000))   // desapareció >800 ms -> otra bolsa
-        assertTrue(gate.accept("B", 2100))   // otro modelo cuenta de inmediato
+    fun oneBagHeldStillCountsOnceEvenWithFlicker() {
+        val g = ScanGate(1000, 2)
+        assertFalse(g.onFrame(true, "A", 0))        // 1.ª lectura: falta confirmar
+        assertTrue(g.onFrame(true, "A", 100))       // confirmada -> suma
+        assertFalse(g.onFrame(true, null, 300))     // solo UPC/cantidad visibles
+        assertFalse(g.onFrame(true, "A", 900))      // vuelve el producto: misma bolsa
+        assertFalse(g.onFrame(false, null, 1500))   // sin códigos
+        assertFalse(g.onFrame(true, "A", 1800))     // 900 ms desde el último código visto: sigue siendo la misma bolsa
+    }
+
+    @Test
+    fun newBagAfterGapCountsAgain() {
+        val g = ScanGate(1000, 2)
+        assertFalse(g.onFrame(true, "A", 0))
+        assertTrue(g.onFrame(true, "A", 100))
+        assertFalse(g.onFrame(true, "A", 3000))     // presencia nueva, 1.ª lectura
+        assertTrue(g.onFrame(true, "A", 3100))      // confirmada -> suma
+    }
+
+    @Test
+    fun misreadKeyNeedsTwoMatchingFrames() {
+        val g = ScanGate(1000, 2)
+        assertFalse(g.onFrame(true, "A1", 0))       // lectura borrosa
+        assertFalse(g.onFrame(true, "A", 100))
+        assertTrue(g.onFrame(true, "A", 200))
+        assertFalse(g.onFrame(true, "A1", 300))     // ya contada: ignora
     }
 
     @Test

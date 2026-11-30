@@ -133,8 +133,8 @@ class MainActivity : AppCompatActivity() {
 
     /** Se llama en el hilo principal con todos los códigos vistos en un fotograma. */
     private fun onCodes(values: List<String>) {
-        val key = resolver.resolve(values) ?: return
-        if (!gate.accept(key, SystemClock.elapsedRealtime())) return
+        val key = resolver.resolve(values)
+        if (!gate.onFrame(values.isNotEmpty(), key, SystemClock.elapsedRealtime()) || key == null) return
         store.add(key, 1)
         refresh()
         feedback(key)
