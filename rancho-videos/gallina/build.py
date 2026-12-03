@@ -954,8 +954,8 @@ def draw_scene(img,si,t):
         pinlab(img,cx,1290,"SUR Y SURESTE DE ASIA",E["asia"]-0.4,t,a,(255,230,170))
     elif si==2:
         paste(img,chip_sprite("DOMESTICACIÓN"),cx,420,alpha=a)
-        poptxt(img,"hace ~8.000","poppins",100,(120,50,14),cx,700,E["ocho"]-0.2,t,a)
-        poptxt(img,"AÑOS","poppins",84,(214,96,28),cx,820,E["ocho"]+0.1,t,a)
+        poptxt(img,"hace ~8.000","poppins",100,(120,50,14),cx,610,E["ocho"]-0.2,t,a)
+        poptxt(img,"AÑOS","poppins",84,(214,96,28),cx,720,E["ocho"]+0.1,t,a)
         paste(img,hen(430),330,1000+bob,scale=eb((t-s-0.3)/0.6),alpha=a)
         paste(img,person(150,(60,40,28)),790,980,scale=eb((t-E["ocho"])/0.5),alpha=a)
         fadetxt(img,"SEGÚN LOS CIENTÍFICOS","mono",32,(110,50,14),cx,1255,E["varian"]-0.3,t,a,track=3)
