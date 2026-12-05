@@ -142,40 +142,39 @@ function flake(ctx, x, y, r, rot) {
 }
 async function buildImage() {
   await Promise.all(['400 100px Playball', "400 100px 'Abril Fatface'", '400 100px Anton', '300 40px Lexend', '500 40px Lexend', '600 40px Lexend'].map(f => document.fonts.load(f)));
-  const c = state.cfg, W = 1080, H = 1440, WINE = '#a5192f', PINK = '#ffd1e1';
+  const c = state.cfg, W = 1080, H = 1880, WINE = '#a5192f', PINK = '#ffd1e1';
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const g = cv.getContext('2d');
   g.fillStyle = PINK; g.fillRect(0, 0, W, H);
-  [[520, 120, 150], [140, 1330, 170], [900, 90, 70]].forEach(([x, y, r]) => { const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, '#ffffff99'); rg.addColorStop(1, '#ffffff00'); g.fillStyle = rg; g.fillRect(0, 0, W, H); });
-  flake(g, 70, 170, 95, .2); flake(g, 890, 120, 60, .3); flake(g, 1040, 270, 80, -.2); flake(g, 20, 1340, 90, .1); flake(g, 1050, 1340, 55, .4);
+  [[520, 160, 190], [140, 1720, 200], [900, 110, 80], [980, 900, 160]].forEach(([x, y, r]) => { const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, '#ffffff99'); rg.addColorStop(1, '#ffffff00'); g.fillStyle = rg; g.fillRect(0, 0, W, H); });
+  flake(g, 70, 210, 100, .2); flake(g, 900, 130, 62, .3); flake(g, 1030, 330, 85, -.2); flake(g, 30, 1760, 95, .1); flake(g, 1040, 1790, 58, .4);
   g.textAlign = 'center'; g.fillStyle = WINE;
   const parts = c.title.trim().split(/\s+/), top = parts.slice(0, -1).join(' '), last = parts[parts.length - 1];
-  g.save(); g.translate(560, 190); g.rotate(-.05); g.font = "400 190px Playball"; g.fillText(top, 0, 0); g.restore();
-  g.font = "400 172px 'Abril Fatface'"; g.letterSpacing = '-8px'; g.fillText(last, W / 2, 305); g.letterSpacing = '0px';
-  g.font = '600 52px Lexend'; g.fillText('¡Podrás ganarte ' + money(c.prize) + '!', W / 2, 372);
+  g.save(); g.translate(560, 235); g.rotate(-.05); g.font = '400 190px Playball'; g.fillText(top, 0, 0); g.restore();
+  g.font = "400 164px 'Abril Fatface'"; g.letterSpacing = '-4px'; g.fillText(last, W / 2, 400); g.letterSpacing = '0px';
+  g.font = '600 54px Lexend'; g.fillText('¡Podrás ganarte ' + money(c.prize) + '!', W / 2, 520);
   // tablero
-  const gx = 10, gy = 400, cw = 106, ch = 70;
+  const gx = 10, gy = 580, cw = 106, ch = 80;
   g.fillStyle = '#fff0f6'; g.fillRect(gx - 2, gy - 2, cw * 10 + 4, ch * 10 + 4);
-  g.font = '500 36px Lexend';
+  g.font = '500 38px Lexend';
   for (let i = 0; i < 100; i++) {
     const x = gx + (i % 10) * cw, y = gy + Math.floor(i / 10) * ch, sold = !!state.nums[pad(i)];
     g.fillStyle = sold ? '#fdcfe0' : '#fff'; g.fillRect(x + 1.5, y + 1.5, cw - 3, ch - 3);
-    g.fillStyle = '#1c1c1c'; g.fillText(pad(i), x + cw / 2, y + ch / 2 + 12);
+    g.fillStyle = '#1c1c1c'; g.fillText(pad(i), x + cw / 2, y + ch / 2 + 13);
   }
   // tarjetas
-  const card = (x, y, w, h) => { g.fillStyle = '#fff'; g.fillRect(x, y, w, h); };
-  const by = gy + ch * 10 + 14;
-  card(10, by, 523, 135); card(547, by, 523, 135);
-  g.fillStyle = WINE; g.font = '600 38px Lexend'; g.fillText('Valor número', 271, by + 44); g.fillText('Nequi', 808, by + 44);
-  g.fillStyle = '#1c1c1c'; g.font = '300 70px Lexend'; g.fillText(money(c.price), 271, by + 112);
-  g.font = '500 48px Lexend'; g.fillText(c.nequi, 808, by + 104);
+  const by = gy + ch * 10 + 36, bh = 160;
+  g.fillStyle = '#fff'; g.fillRect(10, by, 523, bh); g.fillRect(547, by, 523, bh);
+  g.fillStyle = WINE; g.font = '600 40px Lexend'; g.fillText('Valor número', 271, by + 56); g.fillText('Nequi', 808, by + 56);
+  g.fillStyle = '#1c1c1c'; g.font = '300 76px Lexend'; g.fillText(money(c.price), 271, by + 132);
+  g.font = '500 50px Lexend'; g.fillText(c.nequi, 808, by + 125);
   // juega
-  const py = by + 200;
-  g.fillStyle = WINE; g.font = '500 36px Lexend'; g.fillText('Juega el', 270, py + 5);
-  g.font = "400 92px Anton"; g.letterSpacing = '-2px'; g.fillText(c.date.toUpperCase(), 270, py + 95); 
-  const words = c.lottery.trim().toUpperCase().split(/\s+/); g.font = '400 56px Anton';
-  words.forEach((w, k) => g.fillText(w, 810, py - 10 + k * 52 - (words.length - 3) * 0));
-  g.letterSpacing = '0px'; g.fillStyle = '#ffffffaa'; g.fillRect(543, py - 45, 3, 130); g.fillRect(1068, py - 45, 3, 130);
+  const py = by + bh + 80;
+  g.fillStyle = WINE; g.font = '500 40px Lexend'; g.fillText('Juega el', 270, py);
+  g.font = '400 100px Anton'; g.letterSpacing = '-2px'; g.fillText(c.date.toUpperCase(), 270, py + 115);
+  const words = c.lottery.trim().toUpperCase().split(/\s+/); g.font = '400 64px Anton';
+  words.forEach((w, k) => g.fillText(w, 810, py + 10 + k * 64));
+  g.letterSpacing = '0px'; g.fillStyle = '#ffffffcc'; g.fillRect(541, py - 50, 3, 190); g.fillRect(1066, py - 50, 3, 190);
   return new Promise(r => cv.toBlob(r, 'image/png'));
 }
 const toB64 = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result.split(',')[1]); f.readAsDataURL(b); });
