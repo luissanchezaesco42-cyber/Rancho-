@@ -129,12 +129,74 @@ $('fileIn').onchange = async e => {
   e.target.value = '';
 };
 
-// Compartir libres
-$('btnShare').onclick = () => {
-  const c = state.cfg;
-  const free = []; for (let i = 0; i < 100; i++) if (!state.nums[pad(i)]) free.push(pad(i));
-  const txt = `*${c.title}*\n¡Gana ${money(c.prize)}!\nValor: ${money(c.price)} · Nequi ${c.nequi}\nJuega el ${c.date} con ${c.lottery}\n\n*Números libres (${free.length}):*\n${free.join(' ')}`;
-  window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+// Compartir números disponibles como imagen
+function flake(ctx, x, y, r, rot) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.strokeStyle = '#fff'; ctx.lineWidth = r / 11; ctx.lineCap = 'round';
+  for (let a = 0; a < 6; a++) {
+    ctx.save(); ctx.rotate(a * Math.PI / 3); ctx.beginPath();
+    ctx.moveTo(0, 0); ctx.lineTo(0, -r);
+    [[.32, .25], [.62, .2]].forEach(([p, l]) => { ctx.moveTo(0, -r * p); ctx.lineTo(-r * l, -r * (p + l)); ctx.moveTo(0, -r * p); ctx.lineTo(r * l, -r * (p + l)); });
+    ctx.stroke(); ctx.restore();
+  }
+  ctx.restore();
+}
+async function buildImage() {
+  await Promise.all(['400 100px Playball', "400 100px 'Abril Fatface'", '400 100px Anton', '300 40px Lexend', '500 40px Lexend', '600 40px Lexend'].map(f => document.fonts.load(f)));
+  const c = state.cfg, W = 1080, H = 1440, WINE = '#a5192f', PINK = '#ffd1e1';
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+  g.fillStyle = PINK; g.fillRect(0, 0, W, H);
+  [[520, 120, 150], [140, 1330, 170], [900, 90, 70]].forEach(([x, y, r]) => { const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, '#ffffff99'); rg.addColorStop(1, '#ffffff00'); g.fillStyle = rg; g.fillRect(0, 0, W, H); });
+  flake(g, 70, 170, 95, .2); flake(g, 890, 120, 60, .3); flake(g, 1040, 270, 80, -.2); flake(g, 20, 1340, 90, .1); flake(g, 1050, 1340, 55, .4);
+  g.textAlign = 'center'; g.fillStyle = WINE;
+  const parts = c.title.trim().split(/\s+/), top = parts.slice(0, -1).join(' '), last = parts[parts.length - 1];
+  g.save(); g.translate(560, 190); g.rotate(-.05); g.font = "400 190px Playball"; g.fillText(top, 0, 0); g.restore();
+  g.font = "400 172px 'Abril Fatface'"; g.letterSpacing = '-8px'; g.fillText(last, W / 2, 305); g.letterSpacing = '0px';
+  g.font = '600 52px Lexend'; g.fillText('¡Podrás ganarte ' + money(c.prize) + '!', W / 2, 372);
+  // tablero
+  const gx = 10, gy = 400, cw = 106, ch = 70;
+  g.fillStyle = '#fff0f6'; g.fillRect(gx - 2, gy - 2, cw * 10 + 4, ch * 10 + 4);
+  g.font = '500 36px Lexend';
+  for (let i = 0; i < 100; i++) {
+    const x = gx + (i % 10) * cw, y = gy + Math.floor(i / 10) * ch, sold = !!state.nums[pad(i)];
+    g.fillStyle = sold ? '#fdcfe0' : '#fff'; g.fillRect(x + 1.5, y + 1.5, cw - 3, ch - 3);
+    g.fillStyle = '#1c1c1c'; g.fillText(pad(i), x + cw / 2, y + ch / 2 + 12);
+  }
+  // tarjetas
+  const card = (x, y, w, h) => { g.fillStyle = '#fff'; g.fillRect(x, y, w, h); };
+  const by = gy + ch * 10 + 14;
+  card(10, by, 523, 135); card(547, by, 523, 135);
+  g.fillStyle = WINE; g.font = '600 38px Lexend'; g.fillText('Valor número', 271, by + 44); g.fillText('Nequi', 808, by + 44);
+  g.fillStyle = '#1c1c1c'; g.font = '300 70px Lexend'; g.fillText(money(c.price), 271, by + 112);
+  g.font = '500 48px Lexend'; g.fillText(c.nequi, 808, by + 104);
+  // juega
+  const py = by + 200;
+  g.fillStyle = WINE; g.font = '500 36px Lexend'; g.fillText('Juega el', 270, py + 5);
+  g.font = "400 92px Anton"; g.letterSpacing = '-2px'; g.fillText(c.date.toUpperCase(), 270, py + 95); 
+  const words = c.lottery.trim().toUpperCase().split(/\s+/); g.font = '400 56px Anton';
+  words.forEach((w, k) => g.fillText(w, 810, py - 10 + k * 52 - (words.length - 3) * 0));
+  g.letterSpacing = '0px'; g.fillStyle = '#ffffffaa'; g.fillRect(543, py - 45, 3, 130); g.fillRect(1068, py - 45, 3, 130);
+  return new Promise(r => cv.toBlob(r, 'image/png'));
+}
+const toB64 = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result.split(',')[1]); f.readAsDataURL(b); });
+
+$('btnShare').onclick = async () => {
+  const btn = $('btnShare'); btn.disabled = true;
+  try {
+    const c = state.cfg, free = 100 - Object.keys(state.nums).length;
+    const text = `${c.title}: quedan ${free} números disponibles. Valor ${money(c.price)} · Nequi ${c.nequi}`;
+    const blob = await buildImage();
+    const P = window.Capacitor && window.Capacitor.Plugins;
+    if (P && P.Filesystem && P.Share) {
+      const f = await P.Filesystem.writeFile({path: 'rifa-disponibles.png', data: await toB64(blob), directory: 'CACHE'});
+      await P.Share.share({title: c.title, text, url: f.uri, dialogTitle: 'Compartir números disponibles'});
+    } else {
+      const file = new File([blob], 'rifa-disponibles.png', {type: 'image/png'});
+      if (navigator.canShare && navigator.canShare({files: [file]})) await navigator.share({files: [file], text});
+      else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); toast('Imagen descargada'); }
+    }
+  } catch (e) { if (!e || e.name !== 'AbortError') toast('No se pudo compartir'); }
+  btn.disabled = false;
 };
 
 // Cerrar diálogos tocando el fondo
