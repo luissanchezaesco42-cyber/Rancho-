@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffd1e0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+<title>Rifas</title>
+</head>
+<body>
+<main>
+  <header>
+    <button id="btnMenu" class="icon-btn" aria-label="Ajustes">⚙</button>
+    <h1 id="title"></h1>
+    <p id="prize"></p>
+  </header>
+
+  <section class="stats" aria-live="polite">
+    <div><b id="stSold">0</b><span>Vendidos</span></div>
+    <div><b id="stFree">0</b><span>Libres</span></div>
+    <div><b id="stMoney">$0</b><span>Recaudado</span></div>
+  </section>
+
+  <div id="grid" class="grid" role="grid"></div>
+
+  <section class="info">
+    <div class="card"><small>Valor número</small><strong id="price"></strong></div>
+    <div class="card"><small>Nequi</small><strong id="nequi"></strong></div>
+    <div class="card wide"><small id="playLabel"></small><strong id="lottery"></strong></div>
+  </section>
+  <button id="btnShare" class="primary">Compartir números libres (WhatsApp)</button>
+</main>
+
+<dialog id="dlg">
+  <form method="dialog" id="numForm">
+    <div class="dlg-head">
+      <span class="badge" id="dNum"></span>
+      <span class="state" id="dState"></span>
+      <button type="button" class="icon-btn" id="dClose" aria-label="Cerrar">✕</button>
+    </div>
+
+    <div id="viewBox">
+      <dl>
+        <dt>Nombre</dt><dd id="vName"></dd>
+        <dt>Teléfono</dt><dd id="vPhone"></dd>
+        <dt>Pago</dt><dd id="vPaid"></dd>
+        <dt>Nota</dt><dd id="vNote"></dd>
+        <dt>Registrado</dt><dd id="vDate"></dd>
+      </dl>
+      <div class="row">
+        <button type="button" id="btnEdit">Editar</button>
+        <button type="button" id="btnFree" class="danger">Liberar</button>
+      </div>
+    </div>
+
+    <div id="editBox" hidden>
+      <label>Nombre<input id="fName" autocomplete="off" placeholder="Nombre del comprador"></label>
+      <label>Teléfono<input id="fPhone" type="tel" inputmode="tel" placeholder="310..."></label>
+      <label>Nota<input id="fNote" autocomplete="off" placeholder="Opcional"></label>
+      <label class="check"><input id="fPaid" type="checkbox"> Ya pagó</label>
+      <div class="row">
+        <button type="button" id="btnCancel">Cancelar</button>
+        <button type="submit" class="primary" id="btnSave">Guardar</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgSet">
+  <form method="dialog" id="setForm">
+    <div class="dlg-head"><b>Ajustes de la rifa</b><button type="button" class="icon-btn" id="sClose">✕</button></div>
+    <label>Nombre de la rifa<input id="sTitle"></label>
+    <label>Premio<input id="sPrize" type="number" inputmode="numeric"></label>
+    <label>Valor por número<input id="sPrice" type="number" inputmode="numeric"></label>
+    <label>Nequi<input id="sNequi" inputmode="tel"></label>
+    <label>Lotería<input id="sLottery"></label>
+    <label>Fecha de juego<input id="sDate"></label>
+    <button type="submit" class="primary">Guardar ajustes</button>
+    <hr>
+    <div class="row">
+      <button type="button" id="btnExport">Exportar copia</button>
+      <button type="button" id="btnImport">Importar copia</button>
+    </div>
+    <button type="button" id="btnReset" class="danger">Nueva rifa (borrar todo)</button>
+    <input type="file" id="fileIn" accept="application/json" hidden>
+  </form>
+</dialog>
+
+<div id="toast" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,139 @@
+'use strict';
+const KEY = 'rifa-v1';
+// Estado inicial tomado del tablero de ejemplo: números ya vendidos (rosados).
+const SEED_SOLD = [2,3,5,7,8,9,10,11,12,15,17,19,21,22,23,24,25,26,28,33,36,37,38,45,46,47,50,54,57,59,61,62,65,67,68,73,74,76,77,82,83,84,85,87,92,98,99];
+const DEFAULTS = {title:'Rifa para Campamento', prize:300000, price:10000, nequi:'3104377736', lottery:'Lotería Sinoano Noche', date:'30 de Dic'};
+
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, '0');
+const money = n => '$' + Number(n || 0).toLocaleString('es-CO');
+
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.cfg && s.nums) return s; } catch (e) {}
+  const nums = {};
+  SEED_SOLD.forEach(n => nums[pad(n)] = {name:'', phone:'', note:'', paid:false, date:''});
+  return {cfg:{...DEFAULTS}, nums};
+}
+let state = load();
+const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+
+let current = null; // número abierto, ej. '07'
+
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+function render() {
+  const c = state.cfg;
+  $('title').textContent = c.title;
+  $('prize').textContent = '¡Podrás ganarte ' + money(c.prize) + '!';
+  $('price').textContent = money(c.price);
+  $('nequi').textContent = c.nequi;
+  $('playLabel').textContent = 'Juega el ' + c.date;
+  $('lottery').textContent = c.lottery;
+  document.title = c.title;
+
+  const grid = $('grid'); grid.textContent = '';
+  let sold = 0, paid = 0;
+  for (let i = 0; i < 100; i++) {
+    const k = pad(i), d = state.nums[k];
+    const b = document.createElement('button');
+    b.className = 'cell' + (d ? ' sold' + (d.paid ? '' : ' unpaid') : '');
+    b.textContent = k; b.dataset.n = k;
+    b.setAttribute('aria-label', 'Número ' + k + (d ? ', vendido' : ', libre'));
+    grid.appendChild(b);
+    if (d) { sold++; if (d.paid) paid++; }
+  }
+  $('stSold').textContent = sold;
+  $('stFree').textContent = 100 - sold;
+  $('stMoney').textContent = money(paid * c.price);
+}
+
+function openNum(k) {
+  current = k;
+  const d = state.nums[k];
+  $('dNum').textContent = k;
+  $('dState').textContent = d ? 'Vendido' : 'Libre';
+  $('dState').className = 'state ' + (d ? 'sold' : 'free');
+  if (d) {
+    $('vName').textContent = d.name || 'Sin datos';
+    $('vPhone').textContent = d.phone || '—';
+    $('vPaid').textContent = d.paid ? '✅ Pagado' : '⏳ Pendiente';
+    $('vNote').textContent = d.note || '—';
+    $('vDate').textContent = d.date ? new Date(d.date).toLocaleDateString('es-CO') : '—';
+    showEdit(false);
+  } else {
+    fillForm({name:'', phone:'', note:'', paid:false});
+    showEdit(true);
+  }
+  $('dlg').showModal();
+}
+function showEdit(on) { $('editBox').hidden = !on; $('viewBox').hidden = on; }
+function fillForm(d) { $('fName').value = d.name; $('fPhone').value = d.phone; $('fNote').value = d.note; $('fPaid').checked = d.paid; }
+
+$('grid').addEventListener('click', e => { const b = e.target.closest('.cell'); if (b) openNum(b.dataset.n); });
+$('dClose').onclick = () => $('dlg').close();
+$('btnEdit').onclick = () => { fillForm(state.nums[current]); showEdit(true); };
+$('btnCancel').onclick = () => state.nums[current] ? showEdit(false) : $('dlg').close();
+$('btnFree').onclick = () => {
+  if (!confirm('¿Liberar el número ' + current + '?')) return;
+  delete state.nums[current]; save(); render(); $('dlg').close(); toast('Número ' + current + ' liberado');
+};
+$('numForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const prev = state.nums[current];
+  state.nums[current] = {
+    name: $('fName').value.trim(), phone: $('fPhone').value.trim(), note: $('fNote').value.trim(),
+    paid: $('fPaid').checked, date: (prev && prev.date) || new Date().toISOString()
+  };
+  save(); render(); $('dlg').close(); toast('Número ' + current + ' guardado');
+});
+
+// Ajustes
+$('btnMenu').onclick = () => {
+  const c = state.cfg;
+  $('sTitle').value = c.title; $('sPrize').value = c.prize; $('sPrice').value = c.price;
+  $('sNequi').value = c.nequi; $('sLottery').value = c.lottery; $('sDate').value = c.date;
+  $('dlgSet').showModal();
+};
+$('sClose').onclick = () => $('dlgSet').close();
+$('setForm').addEventListener('submit', e => {
+  e.preventDefault();
+  state.cfg = {title:$('sTitle').value.trim() || DEFAULTS.title, prize:+$('sPrize').value || 0, price:+$('sPrice').value || 0,
+    nequi:$('sNequi').value.trim(), lottery:$('sLottery').value.trim(), date:$('sDate').value.trim()};
+  save(); render(); $('dlgSet').close(); toast('Ajustes guardados');
+});
+$('btnReset').onclick = () => {
+  if (!confirm('Se borrarán TODOS los números vendidos. ¿Continuar?')) return;
+  state.nums = {}; save(); render(); $('dlgSet').close(); toast('Rifa reiniciada');
+};
+$('btnExport').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], {type:'application/json'}));
+  a.download = 'rifa-' + new Date().toISOString().slice(0, 10) + '.json'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$('btnImport').onclick = () => $('fileIn').click();
+$('fileIn').onchange = async e => {
+  try {
+    const s = JSON.parse(await e.target.files[0].text());
+    if (!s.cfg || !s.nums) throw 0;
+    state = s; save(); render(); $('dlgSet').close(); toast('Copia importada');
+  } catch (_) { toast('Archivo no válido'); }
+  e.target.value = '';
+};
+
+// Compartir libres
+$('btnShare').onclick = () => {
+  const c = state.cfg;
+  const free = []; for (let i = 0; i < 100; i++) if (!state.nums[pad(i)]) free.push(pad(i));
+  const txt = `🎟 *${c.title}*\n¡Gana ${money(c.prize)}!\nValor: ${money(c.price)} · Nequi ${c.nequi}\nJuega el ${c.date} con ${c.lottery}\n\n*Números libres (${free.length}):*\n${free.join(' ')}`;
+  window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+};
+
+// Cerrar diálogos tocando el fondo
+['dlg', 'dlgSet'].forEach(id => $(id).addEventListener('click', e => { if (e.target.id === id) e.target.close(); }));
+
+render();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
