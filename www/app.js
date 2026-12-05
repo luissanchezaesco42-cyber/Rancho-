@@ -1,8 +1,8 @@
 'use strict';
-const KEY = 'rifa-v1';
+const KEY = 'rifa-v2';
 // Estado inicial tomado del tablero de ejemplo: números ya vendidos (rosados).
 const SEED_SOLD = [2,3,5,7,8,9,10,11,12,15,17,19,21,22,23,24,25,26,28,33,36,37,38,45,46,47,50,54,57,59,61,62,65,67,68,73,74,76,77,82,83,84,85,87,92,98,99];
-const DEFAULTS = {title:'Rifa para Campamento', prize:300000, price:10000, nequi:'3104377736', lottery:'Lotería Sinoano Noche', date:'30 de Dic'};
+const DEFAULTS = {title:'Rifa para Campamento', prize:300000, price:10000, nequi:'3104377736', lottery:'Lotería Sinoano Noche', date:'30 DE DIC'};
 
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, '0');
@@ -11,7 +11,7 @@ const money = n => '$' + Number(n || 0).toLocaleString('es-CO');
 function load() {
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.cfg && s.nums) return s; } catch (e) {}
   const nums = {};
-  SEED_SOLD.forEach(n => nums[pad(n)] = {name:'', phone:'', note:'', paid:false, date:''});
+  SEED_SOLD.forEach(n => nums[pad(n)] = {name:'', phone:'', note:'', paid:true, date:''});
   return {cfg:{...DEFAULTS}, nums};
 }
 let state = load();
@@ -26,12 +26,15 @@ function toast(msg) {
 
 function render() {
   const c = state.cfg;
-  $('title').textContent = c.title;
+  const parts = c.title.trim().split(/\s+/);
+  $('titleA').textContent = parts.length > 1 ? parts.slice(0, -1).join(' ') : '';
+  $('titleB').textContent = parts[parts.length - 1];
   $('prize').textContent = '¡Podrás ganarte ' + money(c.prize) + '!';
   $('price').textContent = money(c.price);
   $('nequi').textContent = c.nequi;
-  $('playLabel').textContent = 'Juega el ' + c.date;
-  $('lottery').textContent = c.lottery;
+  $('date').textContent = c.date;
+  $('lottery').innerHTML = '';
+  c.lottery.trim().split(/\s+/).forEach(w => { const d = document.createElement('div'); d.textContent = w; $('lottery').appendChild(d); });
   document.title = c.title;
 
   const grid = $('grid'); grid.textContent = '';
