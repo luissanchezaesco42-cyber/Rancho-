@@ -1,7 +1,7 @@
 'use strict';
 const KEY = 'rifa-v2';
 // Estado inicial tomado del tablero de ejemplo: números ya vendidos (rosados).
-const SEED_SOLD = [2,3,5,7,8,9,10,11,12,15,17,19,21,22,23,24,25,26,28,33,36,37,38,45,46,47,50,54,57,59,61,62,65,67,68,73,74,76,77,82,83,84,85,87,92,98,99];
+const SEED_SOLD = []; // todos disponibles al inicio
 const DEFAULTS = {title:'Rifa para Campamento', prize:300000, price:10000, nequi:'3104377736', lottery:'Lotería Sinoano Noche', date:'30 DE DIC'};
 
 const $ = id => document.getElementById(id);
@@ -62,7 +62,9 @@ function openNum(k) {
   if (d) {
     $('vName').textContent = d.name || 'Sin datos';
     $('vPhone').textContent = d.phone || '—';
-    $('vPaid').textContent = d.paid ? '✅ Pagado' : '⏳ Pendiente';
+    $('vPaid').innerHTML = d.paid
+      ? '<svg class="ic ok" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg>Pagado'
+      : '<svg class="ic wait" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Pendiente';
     $('vNote').textContent = d.note || '—';
     $('vDate').textContent = d.date ? new Date(d.date).toLocaleDateString('es-CO') : '—';
     showEdit(false);
@@ -131,7 +133,7 @@ $('fileIn').onchange = async e => {
 $('btnShare').onclick = () => {
   const c = state.cfg;
   const free = []; for (let i = 0; i < 100; i++) if (!state.nums[pad(i)]) free.push(pad(i));
-  const txt = `🎟 *${c.title}*\n¡Gana ${money(c.prize)}!\nValor: ${money(c.price)} · Nequi ${c.nequi}\nJuega el ${c.date} con ${c.lottery}\n\n*Números libres (${free.length}):*\n${free.join(' ')}`;
+  const txt = `*${c.title}*\n¡Gana ${money(c.prize)}!\nValor: ${money(c.price)} · Nequi ${c.nequi}\nJuega el ${c.date} con ${c.lottery}\n\n*Números libres (${free.length}):*\n${free.join(' ')}`;
   window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
 };
 
