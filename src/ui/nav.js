@@ -5,6 +5,15 @@ import { parentHash } from './router.js';
 let guard = null; // () => boolean: false cancela la salida (cambios sin guardar)
 let sheetCloser = null; // cierra la hoja de acciones abierta
 
+let flashId = null; // id de lo último guardado, para resaltarlo en la lista a la que se vuelve
+export const setFlash = (id) => { flashId = id || null; };
+/** Devuelve el id a resaltar (una sola vez). */
+export function takeFlash() {
+  const id = flashId;
+  flashId = null;
+  return id;
+}
+
 export const setGuard = (fn) => { guard = fn; };
 export const setSheetCloser = (fn) => { sheetCloser = fn; };
 

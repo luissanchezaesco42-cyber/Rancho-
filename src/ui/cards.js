@@ -13,10 +13,10 @@ const card = (tag, attrs, name, meta, pill, amount) => h(tag, { class: 'qcard', 
   h('b', { class: 'qamount' }, amount));
 
 export const qcard = (q, tag, attrs) =>
-  card(tag, { 'data-number': q.number, ...attrs }, q.client?.name, `${q.number} · ${formatDate(q.date)}`, statusPill(q.status), formatCOP(calcQuote(q).total));
+  card(tag, { 'data-number': q.number, 'data-id': q.id, ...attrs }, q.client?.name, `${q.number} · ${formatDate(q.date)}`, statusPill(q.status), formatCOP(calcQuote(q).total));
 
 export function rcard(r, tag, attrs) {
   const n = (r.items || []).length;
-  return card(tag, { 'data-number': r.number, ...attrs }, r.client?.name, `${r.number} · ${formatDate(r.date)}`, remisionPill(r.status),
+  return card(tag, { 'data-number': r.number, 'data-id': r.id, ...attrs }, r.client?.name, `${r.number} · ${formatDate(r.date)}`, remisionPill(r.status),
     r.showPrices ? formatCOP(calcQuote(r).total) : `${n} ítem${n === 1 ? '' : 's'}`);
 }

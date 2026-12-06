@@ -25,3 +25,13 @@ export function parentHash(name) {
     default: return null;
   }
 }
+
+// Profundidad: las pantallas de la barra de pestañas son hermanas (0); las que se abren desde ellas, un nivel más (1).
+const DEPTH = { home: 0, quotes: 0, remisiones: 0, clients: 0, more: 0, quote: 1, remision: 1, products: 1, company: 1, reports: 1 };
+
+/** 'forward' al entrar a un nivel más profundo, 'back' al salir, 'fade' entre hermanas, 'none' en la primera pantalla. */
+export function navDirection(prev, next) {
+  if (!prev) return 'none';
+  const d = (DEPTH[next] ?? 0) - (DEPTH[prev] ?? 0);
+  return d > 0 ? 'forward' : d < 0 ? 'back' : 'fade';
+}

@@ -1,9 +1,9 @@
-import { h, icon } from '../dom.js';
+import { h, icon, scrollIntoViewSoon } from '../dom.js';
 import { readImage } from '../image.js';
 import { calcLine, calcQuote, toNumber } from '../../lib/totals.js';
 import { formatCOP } from '../../lib/format.js';
 import { todayISO } from '../../lib/format.js';
-import { setGuard, navigate } from '../nav.js';
+import { setGuard, navigate, setFlash } from '../nav.js';
 import { saveQuote, getQuote, listClients, listProducts, loadCompany, STATUSES, MAX_ATTACHMENTS } from '../../lib/store.js';
 
 const emptyItem = (iva) => ({ ref: '', description: '', unit: 'UND', qty: 1, unitPrice: 0, discountPct: 0, ivaPct: iva });
@@ -53,7 +53,7 @@ export function render({ id } = {}) {
   const lineTotals = new Map();
   const lineTotal = (item) => { const el = lineTotals.get(item); if (el) el.textContent = formatCOP(calcLine(item).total); };
 
-  const paintItems = () => {
+  const paintItems = (added = -1) => {
     lineTotals.clear();
     itemsBox.replaceChildren(
       ...q.items.map((item, i) => {
@@ -70,7 +70,7 @@ export function render({ id } = {}) {
               },
             }, h('option', { value: '' }, '— Producto guardado —'), products.map((p) => h('option', { value: p.id }, `${p.ref} ${p.description}`)))
           : null;
-        return h('div', { class: 'card item-row' },
+        return h('div', { class: `card item-row${i === added ? ' added' : ''}` },
           h('div', { class: 'row between' }, h('b', {}, `Ítem ${i + 1}`),
             h('button', { type: 'button', class: 'btn ghost', onClick: () => { q.items.splice(i, 1); paintItems(); paintTotals(); } }, 'Quitar')),
           picker,
@@ -85,6 +85,7 @@ export function render({ id } = {}) {
           h('div', { class: 'row between' }, h('span', { class: 'muted' }, 'Total del ítem'), total));
       }),
     );
+    if (added >= 0) scrollIntoViewSoon(itemsBox.children[added]);
   };
 
   const clientPicker = h('select', {
@@ -117,14 +118,14 @@ export function render({ id } = {}) {
       try {
         q.attachments.push({ name: f.name, dataUrl: await readImage(f, { maxWidth: 1280, type: 'image/jpeg', quality: 0.7, background: '#ffffff' }) });
         dirty = true;
-        paintAttach();
+        paintAttach(q.attachments.length - 1);
       } catch (err) {
         alert(err.message);
       }
     } });
   const attachBtn = h('label', { class: 'btn ghost' }, icon('clip'), 'Adjuntar foto', attachInput);
-  const paintAttach = () => {
-    attachBox.replaceChildren(...q.attachments.map((a, i) => h('div', { class: 'thumb' },
+  const paintAttach = (added = -1) => {
+    attachBox.replaceChildren(...q.attachments.map((a, i) => h('div', { class: `thumb${i === added ? ' added' : ''}` },
       h('img', { src: a.dataUrl, alt: a.name }),
       h('button', { type: 'button', class: 'thumb-x', 'data-action': 'remove-attach', 'aria-label': `Quitar ${a.name}`, onClick: () => { q.attachments.splice(i, 1); dirty = true; paintAttach(); } }, icon('x')))));
     const full = q.attachments.length >= MAX_ATTACHMENTS;
@@ -145,12 +146,14 @@ export function render({ id } = {}) {
       q.items = q.items.map((it) => ({
         ...it, qty: toNumber(it.qty), unitPrice: toNumber(it.unitPrice), discountPct: Math.min(100, toNumber(it.discountPct)), ivaPct: toNumber(it.ivaPct),
       }));
+      let savedId;
       try {
-        saveQuote(q);
+        savedId = saveQuote(q).id;
       } catch (err) {
         alert(err.message);
         return;
       }
+      setFlash(savedId);
       dirty = false;
       setGuard(null);
       location.hash = '#/quotes';
@@ -171,7 +174,7 @@ export function render({ id } = {}) {
           STATUSES.map(([key, label]) => h('option', { value: key, selected: q.status === key ? true : null }, label))))),
     h('h3', {}, 'Ítems'),
     itemsBox,
-    h('button', { type: 'button', class: 'btn ghost', 'data-action': 'add-item', onClick: () => { q.items.push(emptyItem(company.defaultIva)); paintItems(); paintTotals(); } }, '+ Añadir ítem'),
+    h('button', { type: 'button', class: 'btn ghost', 'data-action': 'add-item', onClick: () => { q.items.push(emptyItem(company.defaultIva)); paintItems(q.items.length - 1); paintTotals(); } }, '+ Añadir ítem'),
     h('label', { class: 'field' }, h('span', {}, 'Observaciones'), h('textarea', { name: 'notes', rows: 3, onInput: (e) => { q.notes = e.target.value; } }, q.notes)),
     totalsBox,
     h('section', { class: 'card form' }, h('h3', {}, 'Retenciones'),

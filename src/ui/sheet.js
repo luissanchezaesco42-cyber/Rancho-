@@ -2,17 +2,38 @@ import { h } from './dom.js';
 import { setSheetCloser } from './nav.js';
 
 let current = null;
+let closing = null; // hoja que ya salió del estado pero aún se está animando hacia afuera
 
-export function closeSheet() {
+/** Sin matchMedia (pruebas) no hay animaciones: se quita al instante. */
+const canAnimate = () => typeof matchMedia === 'function';
+
+function clearClosing() {
+  if (closing) { closing.remove(); closing = null; }
+}
+
+/**
+ * Cierra la hoja o panel abierto. Primero se libera el estado (otro código ya puede abrir otra hoja)
+ * y luego se anima la salida; { instant: true } la quita de golpe.
+ */
+export function closeSheet({ instant = false } = {}) {
   if (!current) return;
-  current.remove();
+  clearClosing();
+  const el = current;
   current = null;
   setSheetCloser(null);
+  if (instant || !canAnimate()) { el.remove(); return; }
+  closing = el;
+  el.classList.add('closing');
+  const done = () => { el.remove(); if (closing === el) closing = null; };
+  // Termina cuando acaba la animación de la propia hoja (el fondo oscuro dura un poco menos).
+  el.addEventListener('animationend', (e) => { if (e.target.classList?.contains('sheet')) done(); });
+  setTimeout(done, 450); // respaldo por si el navegador no avisa el fin de la animación
 }
 
 /** Hoja de acciones desde abajo. actions: {label, action, onClick, danger, primary} o 'divider'. */
 export function openSheet(title, actions) {
-  closeSheet();
+  closeSheet({ instant: true });
+  clearClosing();
   const items = actions.map((a) => a === 'divider'
     ? h('hr', { class: 'sheet-div' })
     : h('button', {
@@ -26,8 +47,8 @@ export function openSheet(title, actions) {
       h('div', { class: 'sheet-grip' }), h('div', { class: 'sheet-title' }, title), ...items));
   document.body.append(overlay);
   current = overlay;
-  setSheetCloser(closeSheet);
-  return closeSheet;
+  setSheetCloser(() => closeSheet());
+  return () => closeSheet();
 }
 
 /**
@@ -35,12 +56,13 @@ export function openSheet(title, actions) {
  * lo escrito; se cierra con Cancelar, al guardar o con el botón/gesto de atrás del celular.
  */
 export function openPanel(title, content) {
-  closeSheet();
+  closeSheet({ instant: true });
+  clearClosing();
   const overlay = h('div', { class: 'sheet-overlay' },
     h('div', { class: 'sheet panel', role: 'dialog', 'aria-label': title },
       h('div', { class: 'sheet-grip' }), h('div', { class: 'sheet-title' }, title), content));
   document.body.append(overlay);
   current = overlay;
-  setSheetCloser(closeSheet);
-  return closeSheet;
+  setSheetCloser(() => closeSheet());
+  return () => closeSheet();
 }

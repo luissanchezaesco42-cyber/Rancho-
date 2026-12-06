@@ -1,7 +1,7 @@
-import { h } from '../dom.js';
+import { h, scrollIntoViewSoon } from '../dom.js';
 import { calcLine, calcQuote, toNumber } from '../../lib/totals.js';
 import { formatCOP, formatNumber, todayISO } from '../../lib/format.js';
-import { setGuard } from '../nav.js';
+import { setGuard, setFlash } from '../nav.js';
 import { saveRemision, getRemision, remisionFromQuote, listClients, listProducts, loadCompany, REMISION_STATUSES } from '../../lib/store.js';
 
 const emptyItem = (iva) => ({ ref: '', description: '', unit: 'UND', qty: 1, unitPrice: 0, discountPct: 0, ivaPct: iva });
@@ -38,7 +38,7 @@ export function render({ id, from } = {}) {
   const numInput = (item, key, label, onChange) => h('label', { class: 'field small' }, h('span', {}, label),
     h('input', { name: key, inputmode: 'decimal', value: item[key], onInput: (e) => { item[key] = e.target.value; paintTotals(); onChange?.(); } }));
 
-  const paintItems = () => {
+  const paintItems = (added = -1) => {
     itemsBox.replaceChildren(...r.items.map((item, i) => {
       const lineEl = h('b', {}, formatCOP(calcLine(item).total));
       const picker = products.length ? h('select', { class: 'picker', onChange: (e) => {
@@ -47,7 +47,7 @@ export function render({ id, from } = {}) {
         Object.assign(item, { ref: p.ref, description: p.description, unit: p.unit, unitPrice: p.unitPrice, ivaPct: p.ivaPct });
         paintItems(); paintTotals();
       } }, h('option', { value: '' }, '— Producto guardado —'), products.map((p) => h('option', { value: p.id }, `${p.ref} ${p.description}`))) : null;
-      return h('div', { class: 'card item-row' },
+      return h('div', { class: `card item-row${i === added ? ' added' : ''}` },
         h('div', { class: 'row between' }, h('b', {}, `Ítem ${i + 1}`),
           h('button', { type: 'button', class: 'btn ghost', onClick: () => { r.items.splice(i, 1); paintItems(); paintTotals(); } }, 'Quitar')),
         picker,
@@ -56,6 +56,7 @@ export function render({ id, from } = {}) {
           ...(r.showPrices ? [numInput(item, 'unitPrice', 'Valor unitario', () => { lineEl.textContent = formatCOP(calcLine(item).total); }), numInput(item, 'discountPct', '% Dcto', () => { lineEl.textContent = formatCOP(calcLine(item).total); }), numInput(item, 'ivaPct', '% IVA', () => { lineEl.textContent = formatCOP(calcLine(item).total); })] : [])),
         r.showPrices && h('div', { class: 'row between' }, h('span', { class: 'muted' }, 'Total del ítem'), lineEl));
     }));
+    if (added >= 0) scrollIntoViewSoon(itemsBox.children[added]);
   };
 
   const clientField = (label, key, attrs = {}) => h('label', { class: 'field' }, h('span', {}, label),
@@ -76,12 +77,14 @@ export function render({ id, from } = {}) {
     onSubmit: (e) => {
       e.preventDefault();
       r.items = r.items.map((it) => ({ ...it, qty: toNumber(it.qty), unitPrice: toNumber(it.unitPrice), discountPct: Math.min(100, toNumber(it.discountPct)), ivaPct: toNumber(it.ivaPct) }));
+      let savedId;
       try {
-        saveRemision(r);
+        savedId = saveRemision(r).id;
       } catch (err) {
         alert(err.message);
         return;
       }
+      setFlash(savedId);
       dirty = false;
       setGuard(null);
       location.hash = '#/remisiones';
@@ -100,7 +103,7 @@ export function render({ id, from } = {}) {
           REMISION_STATUSES.map(([key, label]) => h('option', { value: key, selected: r.status === key ? true : null }, label))))),
     h('h3', {}, 'Ítems'),
     itemsBox,
-    h('button', { type: 'button', class: 'btn ghost', 'data-action': 'add-item', onClick: () => { r.items.push(emptyItem(company.defaultIva)); paintItems(); paintTotals(); } }, '+ Añadir ítem'),
+    h('button', { type: 'button', class: 'btn ghost', 'data-action': 'add-item', onClick: () => { r.items.push(emptyItem(company.defaultIva)); paintItems(r.items.length - 1); paintTotals(); } }, '+ Añadir ítem'),
     h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'showPrices', checked: r.showPrices ? true : null, onChange: (e) => { r.showPrices = e.target.checked; paintItems(); paintTotals(); } }), h('span', {}, 'Mostrar valores en la remisión')),
     h('label', { class: 'field' }, h('span', {}, 'Observaciones'), h('textarea', { name: 'notes', rows: 3, onInput: (e) => { r.notes = e.target.value; } }, r.notes)),
     totalsBox,

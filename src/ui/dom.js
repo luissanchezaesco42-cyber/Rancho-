@@ -27,6 +27,13 @@ export function formData(form) {
   return out;
 }
 
+/** Lleva a la vista un elemento recién añadido (suave, salvo que se pida movimiento reducido). */
+export function scrollIntoViewSoon(el) {
+  if (!el || typeof el.scrollIntoView !== 'function') return;
+  const smooth = typeof matchMedia === 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  setTimeout(() => el.scrollIntoView({ block: 'nearest', behavior: smooth ? 'smooth' : 'auto' }), 30);
+}
+
 const ICONS = {
   home: ['M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z'],
   quotes: ['M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z', 'M14 3v5h5', 'M9 13h6', 'M9 17h6'],

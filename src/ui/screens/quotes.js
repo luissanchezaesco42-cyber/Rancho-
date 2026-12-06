@@ -5,52 +5,68 @@ import { formatCOP, todayISO } from '../../lib/format.js';
 import { quotesToCsv } from '../../lib/csv.js';
 import { shareQuotePdf, viewQuotePdf, emailQuote, shareCsv } from '../../lib/share.js';
 import { openSheet } from '../sheet.js';
-import { navigate } from '../nav.js';
+import { navigate, takeFlash } from '../nav.js';
 import { qcard } from '../cards.js';
 
 export function render() {
   const root = h('div', { class: 'stack' });
   let query = '';
   let statusFilter = 'all';
+  let shown = [];
+  let flash = takeFlash(); // fila recién guardada: se resalta una vez
 
-  const chooseStatus = (x, draw) => openSheet('Cambiar estado', STATUSES.map(([key, label]) => ({
+  const chooseStatus = (x) => openSheet('Cambiar estado', STATUSES.map(([key, label]) => ({
     label: key === x.status ? `${label} ✓` : label, action: `status-${key}`, primary: key === x.status,
-    onClick: () => { setQuoteStatus(x.id, key); draw(); },
+    onClick: () => { setQuoteStatus(x.id, key); paint(); },
   })));
 
-  const actionsFor = (x, draw) => openSheet(`${x.number} · ${x.client?.name || 'Sin cliente'}`, [
+  const actionsFor = (x) => openSheet(`${x.number} · ${x.client?.name || 'Sin cliente'}`, [
     { label: 'Compartir PDF', action: 'share', primary: true, onClick: () => shareQuotePdf(x, loadCompany()) },
     { label: 'Ver PDF', action: 'view', onClick: () => viewQuotePdf(x, loadCompany()) },
     { label: 'Enviar por correo', action: 'email', onClick: () => emailQuote(x, loadCompany()) },
-    { label: `Estado: ${statusLabel(x.status)}`, action: 'status', onClick: () => chooseStatus(x, draw) },
+    { label: `Estado: ${statusLabel(x.status)}`, action: 'status', onClick: () => chooseStatus(x) },
     { label: 'Editar', action: 'edit', onClick: () => navigate(`#/quote/${x.id}`) },
-    { label: 'Duplicar', action: 'duplicate', onClick: () => { duplicateQuote(x.id); draw(); } },
-    { label: 'Eliminar', action: 'delete', danger: true, onClick: () => { if (confirm(`¿Eliminar ${x.number}?`)) { deleteQuote(x.id); draw(); } } },
+    { label: 'Duplicar', action: 'duplicate', onClick: () => { flash = duplicateQuote(x.id).id; paint(); } },
+    { label: 'Eliminar', action: 'delete', danger: true, onClick: () => { if (confirm(`¿Eliminar ${x.number}?`)) { deleteQuote(x.id); paint(); } } },
     'divider',
     { label: 'Convertir en remisión', action: 'to-remision', onClick: () => navigate(`#/remision/from/${x.id}`) },
   ]);
 
-  const draw = () => {
+  // Los controles se crean una sola vez: así los filtros cambian de color con transición y el teclado no pierde el foco.
+  const search = h('input', { class: 'search grow', type: 'search', placeholder: 'Buscar por número o cliente…', value: '', onInput: (e) => { query = e.target.value; paint(); } });
+  const chips = [['all', 'Todas'], ...STATUSES].map(([key, label]) => ({ key, label, el: h('button', { type: 'button', class: 'chip', 'data-status': key, onClick: () => { statusFilter = key; paint(); } }) }));
+  const summary = h('p', { class: 'muted summary' });
+  const exportBtn = h('button', { type: 'button', class: 'btn ghost', 'data-action': 'export', onClick: () => shareCsv(quotesToCsv(shown), `cotizaciones-${todayISO()}.csv`) }, icon('download'), 'Exportar');
+  const list = h('ul', { class: 'list' });
+
+  const paint = () => {
     const all = listQuotes();
     const q = query.toLowerCase();
-    const quotes = all.filter((x) => (statusFilter === 'all' || x.status === statusFilter) && `${x.number} ${x.client?.name || ''}`.toLowerCase().includes(q));
-    const sum = quotes.reduce((a, x) => a + calcQuote(x).total, 0);
-    const count = (key) => (key === 'all' ? all.length : all.filter((x) => x.status === key).length);
-    root.replaceChildren(
-      h('div', { class: 'row wrap filters' },
-        h('input', { class: 'search grow', type: 'search', placeholder: 'Buscar por número o cliente…', value: query,
-          onInput: (e) => { query = e.target.value; const pos = e.target.selectionStart; draw(); const s = root.querySelector('.search'); s.focus(); s.setSelectionRange(pos, pos); } })),
-      h('div', { class: 'chips', role: 'tablist' }, [['all', 'Todas'], ...STATUSES].map(([key, label]) =>
-        h('button', { type: 'button', class: `chip${statusFilter === key ? ' active' : ''}`, 'data-status': key, onClick: () => { statusFilter = key; draw(); } }, `${label} ${count(key)}`))),
-      h('div', { class: 'row between' },
-        h('p', { class: 'muted summary' }, `${quotes.length === 1 ? '1 cotización' : `${quotes.length} cotizaciones`} · ${formatCOP(sum)}`),
-        h('button', { type: 'button', class: 'btn ghost', 'data-action': 'export', disabled: !quotes.length, onClick: () => shareCsv(quotesToCsv(quotes), `cotizaciones-${todayISO()}.csv`) }, icon('download'), 'Exportar')),
-      h('ul', { class: 'list' }, quotes.length
-        ? quotes.map((x) => h('li', { class: 'qitem' }, qcard(x, 'button', { type: 'button', onClick: () => actionsFor(x, draw) })))
-        : h('li', { class: 'empty' }, h('b', {}, all.length ? 'Nada coincide con el filtro' : 'Aún no hay cotizaciones'), h('span', { class: 'muted' }, all.length ? 'Prueba con otro estado o búsqueda.' : 'Crea la primera con el botón “Nueva”.'))),
-      h('a', { class: 'fab', href: '#/quote/new', 'aria-label': 'Nueva cotización' }, icon('plus'), h('span', {}, 'Nueva')),
-    );
+    shown = all.filter((x) => (statusFilter === 'all' || x.status === statusFilter) && `${x.number} ${x.client?.name || ''}`.toLowerCase().includes(q));
+    const sum = shown.reduce((a, x) => a + calcQuote(x).total, 0);
+    for (const c of chips) {
+      c.el.className = `chip${statusFilter === c.key ? ' active' : ''}`;
+      c.el.textContent = `${c.label} ${c.key === 'all' ? all.length : all.filter((x) => x.status === c.key).length}`;
+    }
+    summary.textContent = `${shown.length === 1 ? '1 cotización' : `${shown.length} cotizaciones`} · ${formatCOP(sum)}`;
+    exportBtn.disabled = !shown.length;
+    list.replaceChildren(...(shown.length
+      ? shown.map((x) => {
+          const card = qcard(x, 'button', { type: 'button', onClick: () => actionsFor(x) });
+          if (x.id === flash) card.classList.add('flash');
+          return h('li', { class: 'qitem' }, card);
+        })
+      : [h('li', { class: 'empty' }, h('b', {}, all.length ? 'Nada coincide con el filtro' : 'Aún no hay cotizaciones'), h('span', { class: 'muted' }, all.length ? 'Prueba con otro estado o búsqueda.' : 'Crea la primera con el botón “Nueva”.'))]));
+    flash = null;
   };
-  draw();
+
+  root.append(
+    h('div', { class: 'row wrap filters' }, search),
+    h('div', { class: 'chips', role: 'tablist' }, ...chips.map((c) => c.el)),
+    h('div', { class: 'row between' }, summary, exportBtn),
+    list,
+    h('a', { class: 'fab', href: '#/quote/new', 'aria-label': 'Nueva cotización' }, icon('plus'), h('span', {}, 'Nueva')),
+  );
+  paint();
   return root;
 }

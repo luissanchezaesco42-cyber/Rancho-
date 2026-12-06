@@ -1,6 +1,6 @@
 import './styles.css';
 import { h, icon } from './ui/dom.js';
-import { matchRoute } from './ui/router.js';
+import { matchRoute, navDirection } from './ui/router.js';
 import { navigate, goBack, setGuard, installBackHandler } from './ui/nav.js';
 import { closeSheet } from './ui/sheet.js';
 import { loadCompany } from './lib/store.js';
@@ -39,6 +39,9 @@ const titleFor = ({ name, params }) => {
 };
 const link = (hash, cls, ...children) => h('a', { href: hash, class: cls, onClick: (e) => { e.preventDefault(); navigate(hash); } }, ...children);
 
+let lastName = null;
+let enterTimer = null;
+
 function mount() {
   const route = matchRoute(location.hash);
   const { name, params } = route;
@@ -47,6 +50,8 @@ function mount() {
   const activeTab = TAB_OF[name] || name;
   const showBack = BACK.includes(name);
   const brand = loadCompany().name;
+  const dir = navDirection(lastName, name);
+  lastName = name;
 
   document.getElementById('app').replaceChildren(
     h('div', { class: `shell${name === 'quote' || name === 'remision' ? ' editing' : ''}` },
@@ -58,11 +63,15 @@ function mount() {
         h('header', { class: 'appbar' },
           showBack && h('button', { class: 'iconbtn', type: 'button', 'aria-label': 'Atrás', onClick: () => goBack(name) }, icon('back')),
           h('h1', {}, titleFor(route))),
-        h('main', { class: 'main' }, screens[name].render(params))),
+        h('main', { class: dir === 'none' ? 'main' : `main enter-${dir}` }, screens[name].render(params))),
       h('nav', { class: 'tabbar', 'aria-label': 'Secciones' },
         TABS.map(([key, label, ic]) => link(`#/${key}`, key === activeTab ? 'tab active' : 'tab', icon(ic), h('span', {}, label)))),
     ),
   );
+  // La clase de entrada solo sirve para la animación inicial: se quita para que no se repita si algo se redibuja.
+  clearTimeout(enterTimer);
+  const main = document.querySelector('.main');
+  enterTimer = setTimeout(() => main?.classList.remove('enter-fade', 'enter-forward', 'enter-back'), 450);
   window.scrollTo?.(0, 0);
 }
 
