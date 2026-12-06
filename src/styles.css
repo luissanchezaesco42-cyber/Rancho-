@@ -216,3 +216,11 @@ label.btn.is-disabled { opacity: .5; pointer-events: none; }
 .barrow { display: flex; flex-direction: column; gap: 4px; }
 .barlabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 60%; }
 .bar { height: 8px; border-radius: 4px; background: var(--surface2); overflow: hidden; } .bar i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+
+/* Formulario en panel (clientes, productos) */
+button.fab { border: 0; font: inherit; cursor: pointer; }
+.sheet.panel { max-height: 92dvh; }
+.sheet.panel .form { padding: 4px 8px 8px; }
+.form-error { margin: 0; color: var(--danger); font-weight: 650; }
+.form-error[hidden] { display: none; }
+.empty { list-style: none; }

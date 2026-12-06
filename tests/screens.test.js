@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { loadCompany, listClients, listProducts, listQuotes, saveQuote } from '../src/lib/store.js';
+import { loadCompany, listClients, listProducts, listQuotes, saveQuote, saveClient } from '../src/lib/store.js';
+import { goBack } from '../src/ui/nav.js';
+import { closeSheet } from '../src/ui/sheet.js';
 import * as company from '../src/ui/screens/company.js';
 import * as clients from '../src/ui/screens/clients.js';
 import * as products from '../src/ui/screens/products.js';
@@ -14,7 +16,7 @@ const type = (root, name, value) => {
 const submit = (form) => form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
 const mount = (el) => { document.body.replaceChildren(el); return el; };
 
-beforeEach(() => { localStorage.clear(); location.hash = ''; });
+beforeEach(() => { localStorage.clear(); location.hash = ''; closeSheet(); });
 
 describe('empresa', () => {
   it('guarda los datos', () => {
@@ -26,19 +28,95 @@ describe('empresa', () => {
 });
 
 describe('clientes y productos', () => {
-  it('crea un cliente', () => {
+  const panel = () => document.querySelector('.sheet.panel');
+  const pType = (name, value) => type(panel(), name, value);
+  it('crea un cliente desde el botón + y lo muestra en la lista', () => {
     const root = mount(clients.render());
-    type(root, 'name', 'LOVAZ LOGISTICA AVANZADA S.A.S'); type(root, 'nit', '901747177');
-    submit(root.querySelector('form'));
+    expect(root.querySelector('form')).toBeNull(); // el formulario ya no está siempre visible
+    root.querySelector('[data-action="add"]').click();
+    expect(panel()).not.toBeNull();
+    pType('name', 'LOVAZ LOGISTICA AVANZADA S.A.S'); pType('nit', '901747177');
+    submit(panel().querySelector('form'));
+    expect(panel()).toBeNull();
     expect(listClients()).toHaveLength(1);
     expect(root.textContent).toContain('LOVAZ LOGISTICA AVANZADA S.A.S');
   });
   it('crea un producto', () => {
     const root = mount(products.render());
-    type(root, 'ref', 'PLG45'); type(root, 'description', 'PLUG RJ-45 NETLINK'); type(root, 'unitPrice', '500');
-    submit(root.querySelector('form'));
+    root.querySelector('[data-action="add"]').click();
+    pType('ref', 'PLG45'); pType('description', 'PLUG RJ-45 NETLINK'); pType('unitPrice', '500');
+    submit(panel().querySelector('form'));
     expect(listProducts()[0]).toMatchObject({ ref: 'PLG45', unitPrice: 500, ivaPct: 19, unit: 'UND' });
     expect(root.textContent).toContain('PLUG RJ-45 NETLINK');
+    expect(root.textContent).toContain('$ 500');
+  });
+  it('el nombre es obligatorio: avisa y no guarda', () => {
+    const root = mount(clients.render());
+    root.querySelector('[data-action="add"]').click();
+    pType('nit', '123');
+    submit(panel().querySelector('form'));
+    expect(panel().querySelector('.form-error').hidden).toBe(false);
+    expect(panel().querySelector('.form-error').textContent).toContain('nombre');
+    expect(listClients()).toHaveLength(0);
+    pType('name', '   '); submit(panel().querySelector('form'));
+    expect(listClients()).toHaveLength(0);
+  });
+  it('tocar un cliente abre el formulario con sus datos y permite editar sin duplicar', () => {
+    saveClient({ name: 'ACME', nit: '1', city: '', address: '', phone: '', email: '' });
+    const root = mount(clients.render());
+    root.querySelector('li.qitem button').click();
+    expect(panel().querySelector('[name="name"]').value).toBe('ACME');
+    expect(panel().textContent).toContain('Editar cliente');
+    pType('city', 'BAQ'); submit(panel().querySelector('form'));
+    expect(listClients()).toHaveLength(1);
+    expect(listClients()[0]).toMatchObject({ name: 'ACME', city: 'BAQ' });
+  });
+  it('eliminar pide confirmación y solo aparece al editar', () => {
+    saveClient({ name: 'ACME', nit: '1', city: '', address: '', phone: '', email: '' });
+    const root = mount(clients.render());
+    root.querySelector('[data-action="add"]').click();
+    expect(panel().querySelector('[data-action="delete"]')).toBeNull();
+    panel().querySelector('[data-action="cancel"]').click();
+    root.querySelector('li.qitem button').click();
+    vi.stubGlobal('confirm', () => false);
+    panel().querySelector('[data-action="delete"]').click();
+    expect(listClients()).toHaveLength(1);
+    vi.stubGlobal('confirm', () => true);
+    panel().querySelector('[data-action="delete"]').click();
+    expect(listClients()).toHaveLength(0);
+    expect(panel()).toBeNull();
+    expect(root.textContent).toContain('Aún no hay clientes');
+  });
+  it('cancelar y el botón atrás cierran el panel sin guardar', () => {
+    const root = mount(clients.render());
+    root.querySelector('[data-action="add"]').click();
+    pType('name', 'X');
+    panel().querySelector('[data-action="cancel"]').click();
+    expect(panel()).toBeNull();
+    root.querySelector('[data-action="add"]').click();
+    expect(goBack('clients')).toBe(true); // atrás cierra el panel y no sale de la pantalla
+    expect(panel()).toBeNull();
+    expect(listClients()).toHaveLength(0);
+  });
+  it('buscar filtra y avisa cuando nada coincide', () => {
+    saveClient({ name: 'ACME', nit: '1', city: '', address: '', phone: '', email: '' });
+    saveClient({ name: 'GLOBEX', nit: '2', city: '', address: '', phone: '', email: '' });
+    const root = mount(clients.render());
+    const s = root.querySelector('.search');
+    s.value = 'glo'; s.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(root.querySelectorAll('li.qitem')).toHaveLength(1);
+    const s2 = root.querySelector('.search'); // la lista se redibuja y crea un campo nuevo
+    s2.value = 'zzz'; s2.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(root.textContent).toContain('Nada coincide');
+  });
+  it('si no hay espacio al guardar muestra el aviso dentro del panel y no lo cierra', () => {
+    const root = mount(clients.render());
+    root.querySelector('[data-action="add"]').click();
+    pType('name', 'ACME');
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('full', 'QuotaExceededError'); });
+    submit(panel().querySelector('form'));
+    spy.mockRestore();
+    expect(panel().querySelector('.form-error').textContent).toContain('No hay espacio');
   });
 });
 

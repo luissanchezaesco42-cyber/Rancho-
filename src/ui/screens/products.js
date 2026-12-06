@@ -1,14 +1,16 @@
-import { h } from '../dom.js';
 import { crudScreen } from './crud.js';
 import { listProducts, saveProduct, deleteProduct, loadCompany } from '../../lib/store.js';
 import { formatCOP } from '../../lib/format.js';
 
 export function render() {
   return crudScreen({
-    title: 'Productos',
+    noun: { new: 'Nuevo producto', edit: 'Editar producto' },
+    fabLabel: 'Nuevo',
+    empty: { title: 'Aún no hay productos', hint: 'Toca “Nuevo” para agregar el primero.' },
+    searchPlaceholder: 'Buscar por referencia o descripción…',
     fields: [
       { name: 'ref', label: 'Referencia' },
-      { name: 'description', label: 'Descripción' },
+      { name: 'description', label: 'Descripción', required: true },
       { name: 'unit', label: 'Unidad (UND, Lm…)' },
       { name: 'unitPrice', label: 'Valor unitario', number: true, attrs: { inputmode: 'decimal' } },
       { name: 'ivaPct', label: 'IVA (%)', number: true, attrs: { inputmode: 'decimal' } },
@@ -18,6 +20,8 @@ export function render() {
     save: saveProduct,
     remove: deleteProduct,
     searchText: (p) => `${p.ref} ${p.description}`,
-    summary: (p) => [h('strong', {}, p.description), h('div', { class: 'muted' }, `${p.ref} · ${p.unit} · ${formatCOP(p.unitPrice)} · IVA ${p.ivaPct}%`)],
+    title: (p) => p.description || p.ref,
+    subtitle: (p) => `${p.ref || 'Sin referencia'} · ${p.unit} · IVA ${p.ivaPct}%`,
+    right: (p) => formatCOP(p.unitPrice),
   });
 }

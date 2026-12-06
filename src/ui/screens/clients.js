@@ -1,23 +1,26 @@
-import { h } from '../dom.js';
 import { crudScreen } from './crud.js';
 import { listClients, saveClient, deleteClient } from '../../lib/store.js';
 
 export function render() {
   return crudScreen({
-    title: 'Clientes',
+    noun: { new: 'Nuevo cliente', edit: 'Editar cliente' },
+    fabLabel: 'Nuevo',
+    empty: { title: 'Aún no hay clientes', hint: 'Toca “Nuevo” para agregar el primero.' },
+    searchPlaceholder: 'Buscar por nombre o NIT…',
     fields: [
-      { name: 'name', label: 'Nombre o razón social' },
+      { name: 'name', label: 'Nombre o razón social', required: true },
       { name: 'nit', label: 'NIT / Cédula' },
       { name: 'city', label: 'Ciudad' },
       { name: 'address', label: 'Dirección' },
       { name: 'phone', label: 'Teléfono', attrs: { inputmode: 'tel' } },
-      { name: 'email', label: 'Correo', attrs: { inputmode: 'email' } },
+      { name: 'email', label: 'Correo', attrs: { inputmode: 'email', autocapitalize: 'none' } },
     ],
     defaults: () => ({ name: '', nit: '', city: '', address: '', phone: '', email: '' }),
     list: listClients,
     save: saveClient,
     remove: deleteClient,
     searchText: (c) => `${c.name} ${c.nit}`,
-    summary: (c) => [h('strong', {}, c.name), h('div', { class: 'muted' }, [c.nit, c.city, c.phone].filter(Boolean).join(' · '))],
+    title: (c) => c.name,
+    subtitle: (c) => [c.nit, c.city, c.phone].filter(Boolean).join(' · ') || 'Sin más datos',
   });
 }

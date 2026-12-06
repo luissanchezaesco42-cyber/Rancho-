@@ -29,3 +29,18 @@ export function openSheet(title, actions) {
   setSheetCloser(closeSheet);
   return closeSheet;
 }
+
+/**
+ * Panel con contenido propio (un formulario), desde abajo. No se cierra al tocar fuera para no perder
+ * lo escrito; se cierra con Cancelar, al guardar o con el botón/gesto de atrás del celular.
+ */
+export function openPanel(title, content) {
+  closeSheet();
+  const overlay = h('div', { class: 'sheet-overlay' },
+    h('div', { class: 'sheet panel', role: 'dialog', 'aria-label': title },
+      h('div', { class: 'sheet-grip' }), h('div', { class: 'sheet-title' }, title), content));
+  document.body.append(overlay);
+  current = overlay;
+  setSheetCloser(closeSheet);
+  return closeSheet;
+}
