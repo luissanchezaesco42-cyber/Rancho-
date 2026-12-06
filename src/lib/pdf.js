@@ -10,8 +10,8 @@ export function buildQuotePdf(quote, company, options = {}) {
   const doc = newDoc(options);
   const c = quote.client || {};
 
-  drawHeader(doc, company, 'COTIZACIÓN', quote.number);
-  let y = drawClientBlock(doc, [['Cliente:', c.name], ['NIT/Cédula:', c.nit], ['Ciudad:', c.city], ['Dirección:', c.address], ['Teléfono:', c.phone]], 36) + 4;
+  const hdr = drawHeader(doc, company, 'COTIZACIÓN', quote.number);
+  let y = drawClientBlock(doc, [['Cliente:', c.name], ['NIT/Cédula:', c.nit], ['Ciudad:', c.city], ['Dirección:', c.address], ['Teléfono:', c.phone]], Math.max(36, hdr.bottom + 3)) + 4;
   y = drawMetaRow(doc, y, [
     ['FECHA', formatDate(quote.date)],
     ['VÁLIDA HASTA', formatDate(addDays(quote.date, toNumber(quote.validDays)))],

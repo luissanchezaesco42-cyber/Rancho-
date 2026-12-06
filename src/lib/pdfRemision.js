@@ -30,11 +30,11 @@ export function buildRemisionPdf(remision, company, options = {}) {
   const c = remision.client || {};
   const prices = !!remision.showPrices;
 
-  drawHeader(doc, company, 'REMISIÓN', remision.number);
+  const hdr = drawHeader(doc, company, 'REMISIÓN', remision.number);
   let y = drawClientBlock(doc, [
     ['Cliente:', c.name], ['NIT/Cédula:', c.nit], ['Ciudad:', c.city],
     ['Entregar en:', remision.deliveryAddress || c.address], ['Teléfono:', c.phone],
-  ], 36) + 4;
+  ], Math.max(36, hdr.bottom + 3)) + 4;
   y = drawMetaRow(doc, y, [
     ['FECHA', formatDate(remision.date)],
     ['ORDEN DE COMPRA', remision.purchaseOrder],

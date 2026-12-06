@@ -19,9 +19,23 @@ export function newDoc(options = {}) {
   return doc;
 }
 
-/** Encabezado: logo y datos de la empresa a la izquierda; recuadro con el tipo de documento y su número a la derecha. */
+/** Escribe una línea; si aun así no cabe en el ancho (palabra muy larga, p. ej. un correo), reduce la letra hasta que quepa. */
+function textFit(doc, text, x, y, maxW, size, minSize = 6) {
+  let sz = size;
+  doc.setFontSize(sz);
+  while (sz > minSize && doc.getTextWidth(text) > maxW) { sz -= 0.5; doc.setFontSize(sz); }
+  doc.text(text, x, y);
+  doc.setFontSize(size);
+}
+
+/**
+ * Encabezado: logo y datos de la empresa a la izquierda; recuadro con el tipo de documento y su número a la derecha.
+ * El texto se ajusta al espacio libre entre el logo y el recuadro (parte el nombre en líneas y baja las siguientes).
+ * Devuelve { bottom, nameBaselines, infoBaselines } en mm para que el resto del documento empiece debajo.
+ */
 export function drawHeader(doc, company, label, number) {
   const W = doc.internal.pageSize.getWidth();
+  const bx = W - M - 62; // recuadro del número
   let textX = M;
   const fmt = logoFormat(company.logoDataUrl);
   if (fmt) {
@@ -36,21 +50,46 @@ export function drawHeader(doc, company, label, number) {
       /* logo inválido: se omite */
     }
   }
-  doc.setFont('helvetica', 'bold').setFontSize(13);
-  doc.text(company.name || 'Mi empresa', textX, 14, { maxWidth: 100 });
-  doc.setFont('helvetica', 'normal').setFontSize(9);
-  [
-    company.nit && `Nit: ${company.nit}`,
-    [company.address, company.city].filter(Boolean).join(' - '),
-    [company.phone && `Tel. ${company.phone}`, company.email].filter(Boolean).join('   '),
-  ].filter(Boolean).forEach((l, i) => doc.text(l, textX, 19.5 + i * 4.5, { maxWidth: 100 }));
+  const availW = bx - textX - 4;
 
-  const bx = W - M - 62;
+  // Nombre: 13 pt; si necesita más de 2 líneas baja a 11 pt
+  doc.setFont('helvetica', 'bold');
+  let size = 13;
+  let nameLines = doc.setFontSize(size).splitTextToSize(company.name || 'Mi empresa', availW);
+  if (nameLines.length > 2) {
+    size = 11;
+    nameLines = doc.setFontSize(size).splitTextToSize(company.name || 'Mi empresa', availW);
+  }
+  const lineH = size * 0.42;
+  const nameBaselines = nameLines.map((l, i) => {
+    const y = 14 + i * lineH;
+    textFit(doc, l, textX, y, availW, size, 8);
+    return y;
+  });
+
+  // Datos: Nit, dirección, y teléfono + correo (en una línea si caben, si no en dos)
+  doc.setFont('helvetica', 'normal').setFontSize(9);
+  const phone = company.phone && `Tel. ${company.phone}`;
+  const both = [phone, company.email].filter(Boolean).join('   ');
+  const contact = both && doc.getTextWidth(both) <= availW ? [both] : [phone, company.email].filter(Boolean);
+  const raw = [company.nit && `Nit: ${company.nit}`, [company.address, company.city].filter(Boolean).join(' - '), ...contact].filter(Boolean);
+  const infoLines = raw.flatMap((l) => doc.splitTextToSize(l, availW));
+  let y = nameBaselines[nameBaselines.length - 1] + 5.5;
+  const infoBaselines = infoLines.map((l) => {
+    textFit(doc, l, textX, y, availW, 9);
+    const at = y;
+    y += 4.5;
+    return at;
+  });
+  const lastBaseline = infoBaselines.length ? infoBaselines[infoBaselines.length - 1] : nameBaselines[nameBaselines.length - 1];
+  const bottom = Math.max(32, lastBaseline + 2);
+
   doc.setLineWidth(0.4).rect(bx, 10, 62, 20);
   doc.setFont('helvetica', 'bold').setFontSize(11).setTextColor(...ACCENT);
   doc.text(label, bx + 31, 17.5, { align: 'center' });
   doc.setFontSize(14).setTextColor(...INK);
   doc.text(number, bx + 31, 25.5, { align: 'center' });
+  return { bottom, nameBaselines, infoBaselines };
 }
 
 /** Recuadro de datos del cliente (5 filas). Devuelve la y donde termina. */
