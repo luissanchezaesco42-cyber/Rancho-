@@ -113,11 +113,20 @@ $('btnReset').onclick = () => {
   if (!confirm('Se borrarán TODOS los números vendidos. ¿Continuar?')) return;
   state.nums = {}; save(); render(); $('dlgSet').close(); toast('Rifa reiniciada');
 };
-$('btnExport').onclick = () => {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], {type:'application/json'}));
-  a.download = 'rifa-' + new Date().toISOString().slice(0, 10) + '.json'; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+$('btnExport').onclick = async () => {
+  const name = 'rifa-' + new Date().toISOString().slice(0, 10) + '.json', json = JSON.stringify(state, null, 2);
+  try {
+    const P = window.Capacitor && window.Capacitor.Plugins;
+    if (P && P.Filesystem && P.Share) {
+      const f = await P.Filesystem.writeFile({path: name, data: json, directory: 'CACHE', encoding: 'utf8'});
+      await P.Share.share({title: 'Copia de la rifa', url: f.uri, dialogTitle: 'Guardar o enviar copia'});
+    } else {
+      const blob = new Blob([json], {type: 'application/json'});
+      const file = new File([blob], name, {type: 'application/json'});
+      if (navigator.canShare && navigator.canShare({files: [file]})) await navigator.share({files: [file]});
+      else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+    }
+  } catch (e) { if (!e || e.name !== 'AbortError') toast('No se pudo exportar'); }
 };
 $('btnImport').onclick = () => $('fileIn').click();
 $('fileIn').onchange = async e => {
