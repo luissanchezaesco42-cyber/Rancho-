@@ -1,18 +1,29 @@
 'use strict';
 const KEY = 'rifa-v2';
 // Estado inicial tomado del tablero de ejemplo: números ya vendidos (rosados).
-const SEED = {"1":["LUIS",true],"2":["PATRI",false],"3":["TIO OSCAR",false],"5":["JEAN",false],"7":["DIANI",false],"8":["SANDRA",false],"9":["YURANIS",false],"10":["SAMUEL A",true],"11":["LUIS IUB",false],"12":["BRIYIT",true],"15":["YARISETH",false],"19":["MAMI",false],"21":["FREDY",false],"22":["SHEILY",false],"23":["TIA MARIA",false],"24":["SANTIAGO",false],"25":["MARLENE",false],"26":["TIA ALE",false],"28":["MALVI",false],"33":["CHEO",false],"36":["SANDRA",false],"37":["KEYLY",false],"38":["BRENDY",true],"40":["LUIS",true],"45":["TIO MARTIN",false],"46":["LUZ MILA",false],"47":["ABUELO",false],"50":["CHEO",false],"54":["EMANUEL",false],"57":["GERAL",false],"59":["MARLENE",false],"61":["TIA ROSI",false],"62":["CHEO",false],"65":["NATALIA",false],"67":["JOISEN",false],"68":["TIA EVELYN",false],"73":["KEYZA",false],"74":["CINDY M",false],"76":["BRENDY",true],"77":["BRIYIT",true],"82":["CARLOS",false],"83":["PAPI",false],"84":["CINDY M",false],"85":["PAPI",false],"87":["BRAYAN",false],"92":["ADRIANA",false],"98":["WALBERTO",false],"99":["KARINA",false]}; // número: [responsable, pagó]
+const SEED = {"1":["LUIS",true],"2":["PATRI",false],"3":["TIO OSCAR",false],"5":["JEAN",false],"7":["DIANI",false],"8":["SANDRA",false],"9":["YURANIS",false],"10":["SAMUEL A",true],"11":["LUIS IUB",false],"12":["BRIYIT",true],"15":["YARISETH",false],"19":["MAMI",false],"21":["FREDY",false],"22":["SHEILY",false],"23":["TIA MARIA",false],"24":["SANTIAGO",false],"25":["MARLENE",false],"26":["TIA ALE",false],"28":["MALVI",false],"33":["CHEO",false],"36":["SANDRA",false],"37":["KEYLY",false],"38":["BRENDY",true],"40":["LUIS",true],"45":["TIO MARTIN",false],"46":["LUZ MILA",false],"47":["ABUELO",false],"50":["CHEO",false],"54":["EMANUEL",false],"57":["GERAL",false],"59":["MARLENE",false],"61":["TIA ROSI",false],"62":["CHEO",false],"65":["NATALIA",false],"67":["JOISEN",false],"68":["TIA EVELYN",false],"73":["KEYZA",false],"74":["CINDY M",false],"76":["BRENDY",false],"77":["BRIYIT",true],"82":["CARLOS",false],"83":["PAPI",false],"84":["CINDY M",false],"85":["PAPI",false],"87":["BRAYAN",false],"92":["ADRIANA",false],"98":["WALBERTO",false],"99":["KARINA",false],"16":["AVRIL",false],"17":["VALENTIN",false],"30":["GABRIEL",false],"39":["ERIKA",false],"55":["GABRIEL",false],"63":["MÍA",true],"75":["ESTEBAN ISA",false],"89":["MAMÁ",false]}; // número: [responsable, pagó]
 const DEFAULTS = {title:'Rifa para Campamento', prize:300000, price:10000, nequi:'3104377736', lottery:'Lotería Sinoano Noche', date:'30 DE DIC'};
 
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, '0');
 const money = n => '$' + Number(n || 0).toLocaleString('es-CO');
 
+const SEED_V = 2; // sube cuando se agregan números iniciales nuevos
 function load() {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.cfg && s.nums) return s; } catch (e) {}
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (s && s.cfg && s.nums) {
+      if (s.seedV !== SEED_V) { // agrega los nuevos sin tocar lo ya guardado
+        Object.entries(SEED).forEach(([n, [name, paid]]) => { const k = pad(+n); if (!s.nums[k]) s.nums[k] = {name, phone:'', note:'', paid, date:''}; });
+        if (s.nums['76'] && !s.nums['76'].date) s.nums['76'].paid = false;
+        s.seedV = SEED_V; localStorage.setItem(KEY, JSON.stringify(s));
+      }
+      return s;
+    }
+  } catch (e) {}
   const nums = {};
   Object.entries(SEED).forEach(([n, [name, paid]]) => nums[pad(+n)] = {name, phone:'', note:'', paid, date:''});
-  return {cfg:{...DEFAULTS}, nums};
+  return {cfg:{...DEFAULTS}, nums, seedV: SEED_V};
 }
 let state = load();
 const save = () => localStorage.setItem(KEY, JSON.stringify(state));
