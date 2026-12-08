@@ -23,6 +23,13 @@
     <p id="prize"></p>
   </header>
 
+  <section class="search">
+    <svg class="si" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <input id="q" type="search" placeholder="Buscar persona, teléfono o número" autocomplete="off" enterkeyhint="search">
+    <button id="qClear" class="icon-btn" hidden aria-label="Limpiar búsqueda"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+  </section>
+  <section id="results" hidden></section>
+
   <div id="grid" class="grid" role="grid"></div>
 
   <section class="info">

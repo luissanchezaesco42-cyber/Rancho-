@@ -37,6 +37,7 @@ function render() {
   c.lottery.trim().split(/\s+/).forEach(w => { const d = document.createElement('div'); d.textContent = w; $('lottery').appendChild(d); });
   document.title = c.title;
 
+  const hits = searchHits();
   const grid = $('grid'); grid.textContent = '';
   let sold = 0, paid = 0;
   for (let i = 0; i < 100; i++) {
@@ -44,10 +45,12 @@ function render() {
     const b = document.createElement('button');
     b.className = 'cell' + (d ? ' sold' + (d.paid ? '' : ' unpaid') : '');
     b.textContent = k; b.dataset.n = k;
+    if (hits.has(k)) b.classList.add('hit');
     b.setAttribute('aria-label', 'Número ' + k + (d ? ', vendido' : ', libre'));
     grid.appendChild(b);
     if (d) { sold++; if (d.paid) paid++; }
   }
+  renderSearch();
   $('stSold').textContent = sold;
   $('stFree').textContent = 100 - sold;
   $('stMoney').textContent = money(paid * c.price);
@@ -76,6 +79,44 @@ function openNum(k) {
 }
 function showEdit(on) { $('editBox').hidden = !on; $('viewBox').hidden = on; }
 function fillForm(d) { $('fName').value = d.name; $('fPhone').value = d.phone; $('fNote').value = d.note; $('fPaid').checked = d.paid; }
+
+// Buscador
+const norm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+function searchHits() {
+  const q = norm($('q').value), out = new Set();
+  if (!q) return out;
+  for (const [k, d] of Object.entries(state.nums)) {
+    if (norm(d.name).includes(q) || norm(d.phone).includes(q) || norm(d.note).includes(q) || k === q || k === q.padStart(2, '0')) out.add(k);
+  }
+  return out;
+}
+function renderSearch() {
+  const q = $('q').value, box = $('results');
+  $('qClear').hidden = !q;
+  if (!q.trim()) { box.hidden = true; box.textContent = ''; return; }
+  const groups = {};
+  searchHits().forEach(k => { const d = state.nums[k], key = norm(d.name) || '(sin nombre)'; (groups[key] = groups[key] || {name: d.name.trim() || 'Sin nombre', list: []}).list.push(k); });
+  box.hidden = false; box.textContent = '';
+  const gs = Object.values(groups).sort((a, b) => a.name.localeCompare(b.name));
+  if (!gs.length) { box.innerHTML = '<p class="empty">Sin resultados. Ese nombre o número no está registrado.</p>'; return; }
+  gs.forEach(g => {
+    g.list.sort();
+    const owed = g.list.filter(k => !state.nums[k].paid).length, price = state.cfg.price;
+    const el = document.createElement('div'); el.className = 'res';
+    const top = document.createElement('div'); top.className = 'res-top';
+    const nm = document.createElement('b'); nm.textContent = g.name;
+    const sm = document.createElement('span');
+    sm.textContent = g.list.length + (g.list.length === 1 ? ' número' : ' números') + (owed ? ' · Debe ' + money(owed * price) : ' · Todo pagado');
+    sm.className = owed ? 'owe' : 'okk';
+    top.append(nm, sm);
+    const chips = document.createElement('div'); chips.className = 'chips';
+    g.list.forEach(k => { const c = document.createElement('button'); c.className = 'chip' + (state.nums[k].paid ? '' : ' unpaid'); c.textContent = k; c.dataset.n = k; chips.appendChild(c); });
+    el.append(top, chips); box.appendChild(el);
+  });
+}
+$('q').addEventListener('input', render);
+$('qClear').onclick = () => { $('q').value = ''; render(); $('q').focus(); };
+$('results').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) openNum(b.dataset.n); });
 
 $('grid').addEventListener('click', e => { const b = e.target.closest('.cell'); if (b) openNum(b.dataset.n); });
 $('dClose').onclick = () => $('dlg').close();
