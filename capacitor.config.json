@@ -1,1 +1,8 @@
-{"appId":"com.rancho.rifas","appName":"Rifas","webDir":"www","android":{"allowMixedContent":false}}
+{
+ "appId": "com.rancho.campamento",
+ "appName": "Rifa Campamento",
+ "webDir": "www",
+ "android": {
+  "allowMixedContent": false
+ }
+}

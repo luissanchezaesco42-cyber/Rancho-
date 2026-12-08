@@ -18,6 +18,8 @@ jobs:
       - run: npx cap add android
       - run: pip install pillow && python3 scripts/make_icons.py android/app/src/main/res
       - run: npx cap sync android
+      - name: Firma fija (permite actualizar sin desinstalar)
+        run: mkdir -p ~/.android && cp signing/debug.keystore ~/.android/debug.keystore
       - run: cd android && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
@@ -29,4 +31,4 @@ jobs:
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk rifas.apk
           gh release delete apk -y --cleanup-tag || true
-          gh release create apk rifas.apk --target "$GITHUB_SHA" --title "Rifas APK" --notes "APK de la rifa (debug). Descárgalo e instálalo en Android."
+          gh release create apk rifas.apk --target "$GITHUB_SHA" --title "Rifa Campamento APK" --notes "APK de la rifa (debug). Descárgalo e instálalo en Android."
