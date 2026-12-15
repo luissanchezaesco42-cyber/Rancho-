@@ -952,7 +952,8 @@ def draw_scene(img,si,t):
         fadetxt(img,"ESCOCIA · INSTITUTO ROSLIN","mono",28,CREAM,cx,740,E["diez"]+0.3,t,a,track=3,stroke=7)
         fadetxt(img,"SU PROPIA IDENTIDAD SEXUAL","mono",32,ORANGE,cx,1180,E["cada9"]+0.4,t,a,track=3,stroke=7)
     elif si==10: brand_scene(img,s,t,a,lt,[],E["wa"],E["bq"],"PÍDELO FÁCIL")
-    else: closing_scene(img,lt)
+    elif si==8: poptxt(img,"CASI NUNCA","poppins",84,(255,120,150),cx,1160,E["nunca8"]-0.2,t,a,stroke=10,rot=-3)
+    elif si==11: closing_scene(img,lt)
 def draw_captions(img,t):
     i=cur_line(t)
     if i==len(LINES)-1: return
