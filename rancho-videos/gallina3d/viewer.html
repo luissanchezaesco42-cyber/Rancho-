@@ -1,0 +1,201 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Gallina 3D</title>
+<script type="importmap">{"imports":{"three":"/mapa3d/node_modules/three/build/three.module.js","three/addons/":"/mapa3d/node_modules/three/examples/jsm/"}}</script>
+<style>
+@font-face{font-family:Poppins;src:url(/assets/fonts/Poppins-Bold.ttf)}
+@font-face{font-family:AP;src:url(/assets/fonts/AnonymousPro-Bold.ttf)}
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#0a181c}
+canvas{position:absolute;left:0;top:0;width:1080px;height:1920px}
+</style></head><body><canvas id="c"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import * as L from './lib.js';
+const { lerp, clamp, ease, easeOut, back, V } = L;
+await document.fonts.load('30px Poppins'); await document.fonts.load('30px AP');
+const EV = await (await fetch('/gallina3d/events.json')).json(); // {scenes:[[s,d],...], ev:{...}}
+const ev = EV.ev, SC = EV.scenes;
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(window.devicePixelRatio); renderer.setSize(1080, 1920, false);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+const scene = new THREE.Scene(); const camera = new THREE.PerspectiveCamera(32, 1080 / 1920, 0.1, 200);
+// ---- luces
+const hemi = new THREE.HemisphereLight(0xcfe6ff, 0x3a5a2a, 0.9); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff0d8, 2.4); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 50 }); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; scene.add(sun); scene.add(sun.target);
+const key = new THREE.DirectionalLight(0xffffff, 1.0); key.position.set(4, 5, 9); scene.add(key);
+const rimL = new THREE.PointLight(0xffa860, 0, 30); scene.add(rimL); const fillL = new THREE.PointLight(0x6aa8ff, 0, 30); scene.add(fillL);
+// ---- mundo (corral)
+const yard = new THREE.Group(); scene.add(yard);
+{
+  const gt = L.canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#4f8c3a'; x.fillRect(0, 0, w, h); const R = L.rnd(4); for (let i = 0; i < 9000; i++) { x.fillStyle = `hsla(${85 + R() * 25},55%,${22 + R() * 22}%,0.5)`; x.fillRect(R() * w, R() * h, 2, 5 + R() * 6); } }); gt.wrapS = gt.wrapT = THREE.RepeatWrapping; gt.repeat.set(14, 14);
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(60, 64), new THREE.MeshStandardMaterial({ map: gt, roughness: 1 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; yard.add(ground);
+  const grass = L.makeGrass(9000, 34, 7); grass.scale.y = 0.5; yard.add(grass); yard.userData.grass = grass;
+  const fence = L.makeFence(14, 1.5); fence.position.set(-10, 0, -5.5); yard.add(fence);
+  const barn = L.makeBarn(); barn.position.set(-9, 0, -13); barn.rotation.y = 0.25; yard.add(barn);
+  [[7, -11, 5, 1], [13, -7, 6.5, 2], [-16, -8, 5.5, 3], [3, -17, 7, 4]].forEach(([x, z, h, s]) => { const t = L.makeTree(h, s); t.position.set(x, 0, z); yard.add(t); });
+  const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(2.2, 32, 24), new THREE.MeshBasicMaterial({ color: 0xfff1c4, fog: false, toneMapped: false })); yard.add(sunDisc); yard.userData.sunDisc = sunDisc;
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: L.glowTex('255,214,150'), transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); glow.scale.set(30, 30, 1); yard.add(glow); yard.userData.glow = glow;
+}
+// ---- estudio (fondo oscuro + piso)
+const studio = new THREE.Group(); scene.add(studio);
+{
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(14, 64), new THREE.MeshStandardMaterial({ color: 0x12281f, roughness: 0.55, metalness: 0.15 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; studio.add(floor);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(4.2, 4.28, 96), new THREE.MeshBasicMaterial({ color: 0xe8873a, transparent: true, opacity: 0.55, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.01; studio.add(ring);
+}
+// ---- aves
+const hen = L.makeBird({ body: 0x9a5a2a, tip: 0x4a2410, neck: 0xc77a22, tail: 0x2a1a10, sex: 'hen', seed: 3 }); scene.add(hen.group);
+const roo = L.makeBird({ body: 0xa24a1c, tip: 0x3a1a0c, neck: 0xe39a1c, tail: 0x113a2c, sex: 'rooster', seed: 8 }); scene.add(roo.group);
+const hen2 = L.makeBird({ body: 0x9a5a2a, tip: 0x4a2410, neck: 0xc77a22, tail: 0x2a1a10, sex: 'hen', seed: 3 }); scene.add(hen2.group); // para brand/otros
+// ---- anatomía
+const anat = L.makeAnatomy(); scene.add(anat.group);
+const anatLabels = {}; const mkLab = (k, a, b, c, h) => { const s = L.labelSprite(a, b, c); s.userData.wh = h; scene.add(s); anatLabels[k] = s; return s; };
+mkLab('ovL', 'OVARIO IZQUIERDO', 'ACTIVO', '#facd3c', 0.42); mkLab('gonR', 'DERECHO', 'SIN DESARROLLAR', '#9ad0ff', 0.42);
+mkLab('cyst', 'QUISTE O TUMOR', 'DAÑA EL OVARIO', '#ff7aa8', 0.42); mkLab('ovo', 'OVOTESTIS', 'OVARIO + TESTÍCULO', '#e8873a', 0.5);
+mkLab('part1', 'OVARIO', null, '#facd3c', 0.3); mkLab('part2', 'TESTÍCULO', null, '#f4e4cc', 0.3);
+// ---- célula / cromosomas
+const cellG = new THREE.Group(); scene.add(cellG);
+const chromo = (len, col, rad = 0.18) => { const g = new THREE.Group(); for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.CapsuleGeometry(rad, len, 10, 18), new THREE.MeshStandardMaterial({ color: col, roughness: 0.3, emissive: col, emissiveIntensity: 0.35 })); m.rotation.z = s * 0.3; m.position.x = 0; g.add(m); } return g; };
+const cellShell = new THREE.Mesh(new THREE.SphereGeometry(2.6, 64, 48), new THREE.MeshPhysicalMaterial({ color: 0x7fd6c0, transparent: true, opacity: 0.2, roughness: 0.1, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false })); cellG.add(cellShell);
+const nucleus = new THREE.Mesh(new THREE.SphereGeometry(1.45, 48, 36), new THREE.MeshPhysicalMaterial({ color: 0xb48cff, transparent: true, opacity: 0.28, roughness: 0.2, clearcoat: 1, depthWrite: false })); cellG.add(nucleus);
+const chZ = chromo(1.5, 0x4ad0ff, 0.2); chZ.position.set(-0.55, 0.15, 0); cellG.add(chZ); const chW = chromo(0.75, 0xff5ca8, 0.2); chW.position.set(0.6, -0.1, 0.1); cellG.add(chW);
+{ const R = L.rnd(5); for (let i = 0; i < 26; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.05 + 0.05 * R(), 12, 10), new THREE.MeshStandardMaterial({ color: 0xffd36a, roughness: 0.4, emissive: 0x553300, emissiveIntensity: 0.4 })); const a = R() * 6.28, b = Math.acos(2 * R() - 1), r = 1.7 + 0.5 * R(); m.position.set(r * Math.sin(b) * Math.cos(a), r * Math.sin(b) * Math.sin(a), r * Math.cos(b)); cellG.add(m); } }
+const zLab = L.labelSprite('Z', null, '#4ad0ff'), wLab = L.labelSprite('W', null, '#ff5ca8'); scene.add(zLab); scene.add(wLab);
+// ---- mosaico de células (escena de identidad)
+const mosaic = new THREE.Group(); scene.add(mosaic); const cellMeshes = [];
+{ const R = L.rnd(21); for (let i = 0; i < 120; i++) { const pink = R() < 0.5; const col = pink ? 0xff7aa8 : 0x6aa8ff; const g = new THREE.Group(); const r = 0.28 + 0.14 * R();
+  const sh = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 18), new THREE.MeshPhysicalMaterial({ color: col, transparent: true, opacity: 0.55, roughness: 0.15, clearcoat: 1, emissive: col, emissiveIntensity: 0.25, depthWrite: false })); g.add(sh);
+  const nu = new THREE.Mesh(new THREE.SphereGeometry(r * 0.42, 16, 12), new THREE.MeshStandardMaterial({ color: pink ? 0xc02a68 : 0x1d4fb0, roughness: 0.3 })); g.add(nu);
+  g.position.set((R() - 0.5) * 6.4, (R() - 0.5) * 8.2, (R() - 0.5) * 5); g.userData = { ph: R() * 6.28, pink, sh }; mosaic.add(g); cellMeshes.push(g); } }
+const hormPts = (() => { const n = 260, g = new THREE.BufferGeometry(), p = new Float32Array(n * 3), R = L.rnd(2); for (let i = 0; i < n; i++) { p[i * 3] = (R() - 0.5) * 9; p[i * 3 + 1] = (R() - 0.5) * 9; p[i * 3 + 2] = (R() - 0.5) * 6; } g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const m = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffd25a, size: 0.17, map: L.glowTex('255,210,90'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.userData.base = p.slice(); scene.add(m); return m; })();
+// ---- nido, huevo fantasma, pollito, X roja, aros de sonido, brillos
+const nest = new THREE.Group(); scene.add(nest);
+{ const R = L.rnd(13); const sm = new THREE.MeshStandardMaterial({ color: 0xc9a050, roughness: 0.9 }); for (let i = 0; i < 260; i++) { const a = R() * 6.28, rr = 1.05 + 0.35 * R(); const s = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.9 + 0.5 * R(), 5), new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL(0.11 + 0.02 * R(), 0.5, 0.4 + 0.2 * R()), roughness: 0.9 })); s.position.set(Math.cos(a) * rr, 0.12 + 0.28 * R(), Math.sin(a) * rr); s.rotation.set(R() * 3, a, Math.PI / 2 + (R() - 0.5) * 0.9); s.castShadow = true; nest.add(s); } const base = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 0.95, 0.2, 32), new THREE.MeshStandardMaterial({ color: 0xa8843a, roughness: 1 })); base.position.y = 0.1; nest.add(base); }
+const ghostEgg = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), new THREE.MeshStandardMaterial({ color: 0xf3e6cf, roughness: 0.4, transparent: true, opacity: 0.55 })); ghostEgg.scale.set(0.36, 0.46, 0.36); ghostEgg.castShadow = true; scene.add(ghostEgg);
+const chick = new THREE.Group(); { const ym = new THREE.MeshStandardMaterial({ color: 0xffd84a, roughness: 0.9, transparent: true, opacity: 0.85 }); const b = new THREE.Mesh(new THREE.SphereGeometry(0.34, 24, 18), ym); b.position.y = 0.34; const h = new THREE.Mesh(new THREE.SphereGeometry(0.22, 24, 18), ym); h.position.set(0.22, 0.66, 0); const bk = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.14, 12), new THREE.MeshStandardMaterial({ color: 0xe8873a })); bk.rotation.z = -Math.PI / 2; bk.position.set(0.46, 0.64, 0); const e1 = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 8), new THREE.MeshBasicMaterial({ color: 0 })); e1.position.set(0.36, 0.72, 0.12); const e2 = e1.clone(); e2.position.z = -0.12; chick.add(b, h, bk, e1, e2); chick.traverse(o => { if (o.isMesh) o.castShadow = true; }); } scene.add(chick);
+const redX = new THREE.Group(); { const m = new THREE.MeshStandardMaterial({ color: 0xe2294f, roughness: 0.35, emissive: 0x7a0a20, emissiveIntensity: 0.6 }); for (const s of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.5, 0.2), m); b.rotation.z = s * 0.785; redX.add(b); } } scene.add(redX);
+const rings = []; for (let i = 0; i < 4; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(1, 0.025, 8, 64, 2.2), new THREE.MeshBasicMaterial({ color: 0xffe6a0, transparent: true, opacity: 0 })); scene.add(r); rings.push(r); }
+const sparks = (() => { const n = 220, g = new THREE.BufferGeometry(), p = new Float32Array(n * 3), R = L.rnd(7); for (let i = 0; i < n; i++) { p[i * 3] = (R() - 0.5) * 12; p[i * 3 + 1] = R() * 14 - 2; p[i * 3 + 2] = (R() - 0.5) * 8 - 2; } g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const m = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xf6c875, size: 0.22, map: L.glowTex('246,200,117'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.userData.base = p.slice(); scene.add(m); return m; })();
+const eggs3 = []; for (let i = 0; i < 5; i++) { const e = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), new THREE.MeshStandardMaterial({ color: 0xf0dcc0, roughness: 0.4 })); e.scale.set(0.34, 0.44, 0.34); e.castShadow = true; scene.add(e); eggs3.push(e); }
+// ---- utilidades de escena
+const all = [yard, studio, hen.group, roo.group, hen2.group, anat.group, cellG, mosaic, hormPts, nest, ghostEgg, chick, redX, sparks, ...rings, ...eggs3, zLab, wLab, ...Object.values(anatLabels)];
+function only(...vis) { for (const o of all) o.visible = false; for (const o of vis) o.visible = true; }
+function bgGrad(top, mid, bot) { scene.background = L.skyTex(top, mid, bot); }
+const lookAt = (pos, tgt, fov = 32, up = V(0, 1, 0), vy = 70) => { camera.up.copy(up); camera.position.copy(pos); camera.lookAt(tgt); camera.fov = fov; camera.updateProjectionMatrix(); camera.setViewOffset(1080, 1920, 0, vy, 1080, 1920); };
+function lights(o) { hemi.intensity = o.h ?? 0.9; hemi.color.set(o.hc ?? 0xcfe6ff); hemi.groundColor.set(o.hg ?? 0x3a5a2a); key.intensity = o.k ?? 1.15; key.color.set(o.kc ?? 0xfff4e6); sun.intensity = o.s ?? 2.4; sun.color.set(o.sc ?? 0xfff0d8); sun.position.set(...(o.sp ?? [6, 9, 6])); sun.target.position.set(...(o.st ?? [0, 1.5, 0])); rimL.intensity = o.r ?? 0; rimL.position.set(...(o.rp ?? [-4, 4, -3])); fillL.intensity = o.f ?? 0; fillL.position.set(...(o.fp ?? [4, 3, 4])); scene.fog = o.fog ? new THREE.Fog(o.fog, o.fn ?? 20, o.ff ?? 60) : null; }
+const sprPos = (s, p, h) => { s.position.copy(p); L.setSpriteSize(s, h); };
+// estado anatómico (continuo a lo largo de las escenas)
+function anatState(t) {
+  const s = anat.set; s.t = t;
+  s.cyst = ease((t - ev.quiste) / 1.4); s.activity = lerp(1, 0.22, ease((t - ev.poner + 0.15) / 1.1));
+  s.gon = lerp(0.12, 0.85, ease((t - ev.tejido) / (ev.crecer - ev.tejido + 1.0))); s.mix = ease((t - ev.partes) / 1.3);
+  const u0 = ((ev.poner - SC[3][0]) * 0.28) % 1; s.eggT = t < ev.poner ? Math.max(0, ((t - SC[3][0]) * 0.28) % 1) : (t < ev.poner + 2.2 ? u0 : -1);
+  anat.update();
+}
+function birdAnim(b, t) { b.set.t = t; b.update(); }
+// ---------------- ESCENAS ----------------
+const S = [];
+S[0] = (t, lt, d) => { // amanecer en el corral
+  only(yard, hen.group); const u = lt / d; const sunU = ease(u * 1.1);
+  scene.background = L.skyTex(`rgb(${lerp(40, 90, sunU)},${lerp(60, 140, sunU)},${lerp(110, 200, sunU)})`, `rgb(${lerp(230, 250, sunU)},${lerp(150, 200, sunU)},${lerp(110, 170, sunU)})`, `rgb(255,${lerp(200, 230, sunU)},${lerp(150, 190, sunU)})`);
+  const sp = V(-14, lerp(-1, 7, sunU), -30); yard.userData.sunDisc.position.copy(sp); yard.userData.glow.position.copy(sp);
+  lights({ h: 0.85, hc: 0xffc89a, hg: 0x3a5a2a, s: lerp(1.4, 2.8, sunU), sc: 0xffb878, sp: [-9, lerp(2.5, 8, sunU), -8], st: [0, 1.5, 0], fog: 0xf0c49a, fn: 25, ff: 70 });
+  yard.userData.grass.userData.uTime.value = t;
+  hen.group.position.set(0, 0, 0); hen.group.rotation.y = -0.25; hen.group.scale.setScalar(1);
+  const comb = 0.62 + 1.0 * ease((t - ev.cresta0) / 0.9), crow = ease((t - ev.canta0) / 0.35);
+  Object.assign(hen.set, { comb, wattle: 0.7 + 0.9 * ease((t - ev.cresta0) / 0.9), spur: 0.15 + 0.5 * ease((t - ev.cresta0) / 1.2), tail: 1 + 0.35 * ease((t - ev.cresta0) / 1.2), crow, peck: t < ev.cresta0 - 0.2 ? 0.5 * Math.max(0, Math.sin(t * 3.0)) ** 3 : 0, look: 0.25 * Math.sin(t * 0.9) * (1 - crow), wing: 0.35 * crow * Math.abs(Math.sin((t - ev.canta0) * 9)) });
+  birdAnim(hen, t);
+  const camU = ease(u); lookAt(V(lerp(9.5, 7.6, camU), lerp(2.2, 2.7, camU), lerp(14, 11.5, camU)), V(-0.2, lerp(1.2, 1.7, camU), 0), 34, V(0,1,0), 110);
+};
+S[1] = (t, lt, d) => { // ¿gallo?
+  only(studio, hen.group, roo.group); bgGrad('#0b1c17', '#12302a', '#0a1814'); lights({ h: 0.5, hc: 0xffe0b0, hg: 0x102018, s: 2.2, sc: 0xffe8c8, sp: [5, 9, 6], r: 60, rp: [-5, 5, -3], f: 25, fp: [4, 2, 5] });
+  hen.group.position.set(-1.8, 0, 0.3); hen.group.rotation.y = -0.2 - 0.5; hen.group.scale.setScalar(0.72);
+  roo.group.position.set(1.9, 0, 0.0); roo.group.rotation.y = Math.PI + 0.2 - 0.5; roo.group.scale.setScalar(0.72);
+  Object.assign(hen.set, { comb: 1.7, wattle: 1.7, spur: 0.7, tail: 1.3, crow: 0, peck: 0, look: 0.3 * Math.sin(t * 1.3), wing: 0 }); birdAnim(hen, t);
+  const rc = ease((t - ev.gallo - 0.1) / 0.3); Object.assign(roo.set, { comb: 1.7, wattle: 1.8, spur: 1.0, tail: 1.7, crow: rc * 0.0, peck: 0, look: 0.3 * Math.sin(t * 1.1 + 1), wing: 0 }); birdAnim(roo, t);
+  const u = ease(lt / d); lookAt(V(lerp(0.5, 0.2, u), lerp(3.4, 3.0, u), lerp(22.5, 19.5, u)), V(0, 1.7, 0), 34);
+};
+S[2] = (t, lt, d) => { // cromosomas
+  only(cellG, zLab, wLab, studio); bgGrad('#08121c', '#0d2434', '#060e14'); lights({ h: 0.7, hc: 0xaad8ff, hg: 0x102030, s: 1.6, sc: 0xd8f0ff, sp: [4, 8, 6], r: 70, rp: [-4, 3, -2], f: 40, fp: [3, 2, 4] });
+  studio.visible = false; const u = ease((lt - 0.0) / 1.2), zoom = lerp(0.35, 1, u);
+  cellG.scale.setScalar(zoom); cellG.position.set(0, 2.0, 0); cellG.rotation.y = t * 0.35; cellG.rotation.x = 0.2 * Math.sin(t * 0.6);
+  chZ.rotation.set(0, t * 1.2, 0.3 * Math.sin(t)); chW.rotation.set(t * 0.9, 0, 0);
+  const pz = V(-0.55, 0.15, 0).applyEuler(cellG.rotation).multiplyScalar(zoom).add(cellG.position), pw = V(0.6, -0.1, 0.1).applyEuler(cellG.rotation).multiplyScalar(zoom).add(cellG.position);
+  sprPos(zLab, pz.clone().add(V(-0.1, 1.45 * zoom, 0)), 0.55); sprPos(wLab, pw.clone().add(V(0.1, 1.25 * zoom, 0)), 0.55); zLab.material.opacity = wLab.material.opacity = ease((t - ev.hembra0 + 0.6) / 0.4);
+  const k = 1 + 0.0 * Math.sin(t * 2); nucleus.scale.setScalar(k * (1 + 0.02 * Math.sin(t * 3)));
+  lookAt(V(0, 2.4, 17 - 3 * ease(lt / d)), V(0, 2.0, 0), 34);
+};
+const anatCam = (pos, tgt, fov = 30, vy = 70) => lookAt(tgt.clone().add(pos.clone().sub(tgt).multiplyScalar(1.9)), tgt, fov, V(1, 0, 0), vy);
+S[3] = (t, lt, d) => { // un solo ovario
+  only(anat.group, anatLabels.ovL, anatLabels.gonR, studio); studio.visible = false; bgGrad('#0a1620', '#10303a', '#08121a'); lights({ h: 0.9, hc: 0xffe8d0, hg: 0x203040, s: 2.0, sc: 0xfff0e0, sp: [3, 9, 2], r: 50, rp: [-2, 4, -2], f: 40, fp: [1, 3, 3] });
+  anat.group.position.set(0, 0, 0); anat.group.rotation.set(0, 0, 0); anatState(t); const u = ease(lt / d);
+  anatCam(V(lerp(-1.6, -0.9, u), lerp(8.0, 6.8, u), lerp(1.2, 0.7, u)), V(0.1, 1.5, 0.0), 30);
+  const pl = V(0.1, 1.85, -0.5), pr = V(0.1, 1.85, 0.5); sprPos(anatLabels.ovL, V(0.9, 2.4, -0.95), 0.4); anatLabels.ovL.material.opacity = ease((t - ev.izq0 + 0.5) / 0.3); sprPos(anatLabels.gonR, V(0.9, 2.4, 0.95), 0.4); anatLabels.gonR.material.opacity = ease((t - ev.solo0) / 0.3);
+};
+S[4] = (t, lt, d) => { // quiste
+  only(anat.group, anatLabels.cyst, studio); studio.visible = false; bgGrad('#150a18', '#241230', '#0c060e'); lights({ h: 0.8, hc: 0xffd0e0, hg: 0x201030, s: 1.8, sc: 0xffe0f0, sp: [3, 9, 2], r: 50, rp: [-2, 4, -2], f: 40, fp: [1, 3, 3] });
+  anatState(t); const u = ease(lt / d); anatCam(V(lerp(-0.9, 0.0, u), lerp(6.4, 5.0, u), lerp(-1.1, -1.2, u)), V(0.1, 1.8, -0.3), 30);
+  sprPos(anatLabels.cyst, V(0.9, 2.7, -0.95), 0.42); anatLabels.cyst.material.opacity = ease((t - ev.quiste + 0.2) / 0.3);
+};
+S[5] = (t, lt, d) => { // crece el derecho
+  only(anat.group, anatLabels.gonR, studio); studio.visible = false; bgGrad('#0a1620', '#10303a', '#08121a'); lights({ h: 0.9, hc: 0xffe8d0, hg: 0x203040, s: 2.0, sc: 0xfff0e0, sp: [3, 9, 2], r: 50, rp: [-2, 4, -2], f: 40, fp: [1, 3, 3] });
+  anatState(t); const u = ease(lt / d); anatCam(V(lerp(-0.7, 0.2, u), lerp(6.8, 4.9, u), lerp(1.2, 1.4, u)), V(0.1, 1.8, lerp(0.0, 0.5, u)), 30);
+  anatLabels.gonR.material.opacity = 1; sprPos(anatLabels.gonR, V(0.9, 2.6, 0.95), 0.42);
+  anatLabels.gonR.children;
+};
+S[6] = (t, lt, d) => { // ovotestis
+  only(anat.group, anatLabels.ovo, anatLabels.part1, anatLabels.part2, studio); studio.visible = false; bgGrad('#0b1318', '#16303a', '#080e12'); lights({ h: 0.9, hc: 0xfff0d8, hg: 0x203040, s: 2.4, sc: 0xfff0e0, sp: [2, 9, 4], r: 60, rp: [-2, 4, -2], f: 40, fp: [1, 3, 3] });
+  anatState(t); const u = ease(lt / d);
+  anat.group.rotation.y = 0; anat.gonR.rotation.y = 0.0;
+  anatCam(V(lerp(0.0, 0.5, u), lerp(5.0, 4.2, u), lerp(1.7, 2.3, u)), V(0.1, 1.85, 0.5), 28);
+  const pr = V(0.1, 1.85, 0.5); const gs = 0.1 + 0.34 * 0.85; anat.group.updateMatrixWorld();
+  sprPos(anatLabels.ovo, V(0.2, 2.35, 1.2), 0.38); anatLabels.ovo.material.opacity = ease((t - ev.ovotestis0 + 0.3) / 0.3);
+  sprPos(anatLabels.part1, V(0.7, 2.45, 0.85), 0.26); anatLabels.part1.material.opacity = ease((t - ev.ovario6) / 0.3);
+  sprPos(anatLabels.part2, V(-0.5, 2.5, -0.1), 0.26); anatLabels.part2.material.opacity = ease((t - ev.testi6) / 0.3);
+};
+S[7] = (t, lt, d) => { // rasgos de gallo
+  only(yard, hen.group, ...rings); const sunU = 1; scene.background = L.skyTex('#5a9be6', '#f6d8a8', '#ffe9c8'); yard.userData.sunDisc.position.set(-16, 9, -30); yard.userData.glow.position.set(-16, 9, -30);
+  lights({ h: 0.9, hc: 0xdbe9ff, hg: 0x3a5a2a, s: 2.8, sc: 0xffe6c0, sp: [-6, 9, 6], st: [0, 2.5, 0], fog: 0xf6e2c0, fn: 22, ff: 60 }); yard.userData.grass.userData.uTime.value = t;
+  hen.group.position.set(0, 0, 0); hen.group.rotation.y = 0; hen.group.scale.setScalar(1.0); const u = ease(lt / d);
+  const grow = ease((t - SC[7][0] - 0.2) / 2.2); const crow = ease((t - ev.canto - 0.1) / 0.3) * (1 - ease((t - SC[7][0] - d + 0.4) / 0.35));
+  Object.assign(hen.set, { comb: lerp(1.0, 1.95, grow), wattle: lerp(1.0, 2.2, grow), spur: lerp(0.2, 1.1, grow), tail: lerp(1, 1.7, grow), crow, peck: 0, look: 0.2 * Math.sin(t), wing: 0.3 * crow * Math.abs(Math.sin(t * 8)) }); birdAnim(hen, t);
+  const beak = V(1.0 + 0.5, 3.4, 0).applyAxisAngle(V(0, 1, 0), 0).add(hen.group.position);
+  rings.forEach((r, i) => { const ph = ((t - ev.canto - 0.15) * 0.9 + i * 0.3) % 1.2; const on = crow > 0.5 && ph >= 0; r.position.set(1.9, 4.0, 0); r.rotation.set(0, Math.PI / 2 * 0 , 0); r.scale.setScalar(0.4 + ph * 2.6); r.material.opacity = on ? Math.max(0, 0.8 * (1 - ph / 1.2)) : 0; r.lookAt(camera.position); r.rotation.z += 0.0; });
+  lookAt(V(lerp(10.5, 8.6, u), lerp(3.4, 3.9, u), lerp(12.5, 10.5, u)), V(0.6, 2.8, 0), 32);
+};
+S[8] = (t, lt, d) => { // sin huevos ni crías
+  only(yard, hen.group, nest, ghostEgg, chick, redX); scene.background = L.skyTex('#9ac4ee', '#e8dcc0', '#f4e8cc'); yard.userData.sunDisc.position.set(-14, 11, -30); yard.userData.glow.position.set(-14, 11, -30);
+  lights({ h: 1.0, hc: 0xe0ecff, hg: 0x3a5a2a, s: 2.6, sc: 0xfff0d8, sp: [-5, 9, 6], st: [0, 1.2, 0], fog: 0xe8dcc0, fn: 22, ff: 60 }); yard.userData.grass.userData.uTime.value = t;
+  nest.position.set(1.6, 0, 1.1); hen.group.position.set(-1.4, 0, -0.2); hen.group.rotation.y = 0.35; hen.group.scale.setScalar(0.9); const u = ease(lt / d);
+  Object.assign(hen.set, { comb: 1.8, wattle: 2.0, spur: 1.0, tail: 1.6, crow: 0, peck: 0.35 + 0.15 * Math.sin(t * 2), look: 0, wing: 0 }); hen.set.peck = 0.45 * (0.5 + 0.5 * Math.sin(t * 1.5)); birdAnim(hen, t);
+  const e1 = ease((t - ev.huevos8) / 0.4), x1 = ease((t - ev.nunca8 + 0.1) / 0.3); ghostEgg.position.set(1.6, 0.42 + 0.03 * Math.sin(t * 2.5), 1.1); ghostEgg.scale.set(0.36 * e1 + 0.001, 0.46 * e1 + 0.001, 0.36 * e1 + 0.001); ghostEgg.material.opacity = 0.7 * (1 - 0.65 * x1);
+  const c1 = ease((t - ev.crias8) / 0.4); chick.position.set(3.3, 0, 1.6); chick.rotation.y = -0.9; chick.scale.setScalar(1.2 * c1 + 0.001); chick.children.forEach(m => { if (m.material) { m.material.transparent = true; m.material.opacity = 0.85 * (1 - 0.7 * ease((t - ev.crias8 - 0.9) / 0.4)); } });
+  redX.visible = x1 > 0.01; redX.position.set(1.6, 1.9, 1.1); redX.scale.setScalar(x1 * 1.0 + 0.001); redX.lookAt(camera.position); redX.rotation.z = 0;
+  lookAt(V(lerp(3.4, 4.6, u), lerp(3.6, 4.2, u), lerp(17.5, 16.0, u)), V(0.8, 1.5, 0.6), 34);
+};
+S[9] = (t, lt, d) => { // cada célula su identidad
+  only(mosaic, hormPts); bgGrad('#071420', '#0e2a3c', '#050c14'); lights({ h: 1.0, hc: 0xd0e8ff, hg: 0x102030, s: 1.6, sc: 0xffffff, sp: [3, 6, 6], r: 50, rp: [-3, 3, -2], f: 30, fp: [2, 2, 4] });
+  const k = 1.0, u = lt / d; const ping = ease((t - ev.cada9) / 0.5) * (1 - ease((t - ev.cada9 - 1.6) / 0.6));
+  cellMeshes.forEach((g, i) => { g.position.y += 0; const s = 1 + 0.06 * Math.sin(t * 2 + g.userData.ph) + 0.22 * ping * (i % 3 === 0 ? 1 : 0); g.scale.setScalar(s); g.userData.sh.material.emissiveIntensity = 0.25 + 0.7 * ping * (i % 3 === 0 ? 1 : 0.3); });
+  mosaic.rotation.y = t * 0.18; mosaic.rotation.x = 0.15 * Math.sin(t * 0.3);
+  const hp = hormPts.geometry.attributes.position, b = hormPts.userData.base; const flow = ease((t - ev.horm9 + 1.2) / 0.5);
+  for (let i = 0; i < hp.count; i++) { const x = ((b[i * 3] + 5 + (t - SC[9][0]) * 1.6) % 10) - 5; hp.setXYZ(i, x, b[i * 3 + 1] + 0.3 * Math.sin(t * 2 + i), b[i * 3 + 2]); } hp.needsUpdate = true; hormPts.material.opacity = flow; hormPts.visible = flow > 0.02;
+  lookAt(V(0, 0.2, lerp(21, 16, ease(u))), V(0, 0, 0), 34);
+};
+S[10] = (t, lt, d) => { // marca
+  only(studio, hen2.group, ...eggs3); bgGrad('#0b1a14', '#16301f', '#08120e'); lights({ h: 0.7, hc: 0xffe0b0, hg: 0x102018, s: 2.0, sc: 0xffe8c8, sp: [5, 9, 6], r: 60, rp: [-5, 5, -3], f: 25, fp: [4, 2, 5] });
+  hen2.group.position.set(0, 0, 0); hen2.group.rotation.y = -0.6 + t * 0.45; hen2.group.scale.setScalar(0.9);
+  Object.assign(hen2.set, { comb: 1.0, wattle: 1.0, spur: 0.2, tail: 1, crow: 0, peck: 0.3 * Math.max(0, Math.sin(t * 2.4)) ** 2, look: 0.3 * Math.sin(t), wing: 0 }); birdAnim(hen2, t);
+  eggs3.forEach((e, i) => { const a = t * 0.7 + i * 1.256; e.position.set(Math.cos(a) * 3.2, 0.44 + 0.0, Math.sin(a) * 3.2); e.rotation.y = a; });
+  lookAt(V(0, 3.6, 17.5), V(0, 2.0, 0), 32, V(0, 1, 0), 380);
+};
+S[11] = (t, lt, d) => { // cierre
+  only(sparks); bgGrad('#0e2418', '#1b3a28', '#0a1610'); lights({});
+  const p = sparks.geometry.attributes.position, b = sparks.userData.base; for (let i = 0; i < p.count; i++) p.setXYZ(i, b[i * 3] + 0.3 * Math.sin(t + i), ((b[i * 3 + 1] + 2 + t * 0.5) % 14) - 2, b[i * 3 + 2]); p.needsUpdate = true;
+  lookAt(V(0, 4, 12), V(0, 4, 0), 34);
+};
+window.frame = (t) => {
+  let si = 0; for (let i = 0; i < SC.length; i++) if (t >= SC[i][0] - 1e-6) si = i; const [s, d] = SC[si];
+  S[si](t, t - s, d); renderer.render(scene, camera);
+};
+window.READY = true;
+</script></body></html>

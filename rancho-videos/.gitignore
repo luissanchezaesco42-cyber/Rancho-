@@ -12,3 +12,15 @@ f[0-9]*.png
 timeline.json
 final_check.png
 preview.png
+
+# gallina3d: archivos generados
+gallina3d/f3d/
+gallina3d/still_*.png
+gallina3d/sheet*.png
+gallina3d/seg/
+gallina3d/mix.wav
+gallina3d/out_silent.mp4
+gallina3d/out.tmp.mp4
+gallina3d/timeline.json
+gallina3d/render_*.log
+gallina3d/preview.png
