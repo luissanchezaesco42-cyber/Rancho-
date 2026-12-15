@@ -25,7 +25,7 @@ def font(kind, size):
 
 # ---------------- timeline ----------------
 INFO=json.load(open(os.path.join(os.path.dirname(__file__),"seg/info.json")))
-SCENES=[(i,i) for i in range(9)]      # grupos de líneas
+SCENES=[(i,i) for i in range(10)]      # grupos de líneas
 SC_OF={}; 
 for si,(a,b) in enumerate(SCENES):
     for i in range(a,b+1): SC_OF[i]=si
@@ -911,99 +911,101 @@ def closing_scene(img,lt):
     paste(img,pill,cx,1450,scale=(1+0.025*math.sin(lt*5)),alpha=eo((lt-1.6)/0.5))
     paste(img,text_sprite("WhatsApp 319 427 5785","mono",42,CREAM,track=3),cx,1550,alpha=eo((lt-1.9)/0.5))
     paste(img,text_sprite("@ranchoruisenor","mono",42,ORANGE,track=5),cx,1615,alpha=eo((lt-2.1)/0.5))
-# ================= VIDEO: HUEVO EN NEVERA O AFUERA =================
+# ================= VIDEO: HUEVO FRESCO =================
+@functools.lru_cache(None)
+def glass(w):
+    def f(d,W_,H_):
+        d.polygon([(W_*0.08,H_*0.04),(W_*0.92,H_*0.04),(W_*0.82,H_*0.98),(W_*0.18,H_*0.98)],fill=(176,218,240,255),outline=(226,244,252,255))
+        d.polygon([(W_*0.08,H_*0.04),(W_*0.92,H_*0.04),(W_*0.9,H_*0.14),(W_*0.1,H_*0.14)],fill=(214,238,250,255))
+        d.polygon([(W_*0.16,H_*0.2),(W_*0.24,H_*0.2),(W_*0.3,H_*0.9),(W_*0.24,H_*0.9)],fill=(226,244,252,255))
+    return mk(w,int(w*1.3),f)
+@functools.lru_cache(None)
+def plateegg(w):
+    def f(d,W_,H_):
+        d.polygon(ell(W_*0.5,H_*0.6,W_*0.5,H_*0.36),fill=(246,242,232,255),outline=(200,194,180,255))
+        d.polygon(ell(W_*0.5,H_*0.58,W_*0.34,H_*0.24),fill=(255,255,252,255))
+        d.polygon(ell(W_*0.5,H_*0.5,W_*0.15,H_*0.2),fill=(250,176,30,255))
+        d.polygon(ell(W_*0.46,H_*0.4,W_*0.05,H_*0.07,0.5),fill=(255,226,120,255))
+    return mk(w,int(w*0.8),f)
 def backdrop(si,t,lt):
-    if si in (0,3): return kitchen_bg(t)
-    if si==1:
-        img=GRAD((186,222,240),(236,246,252),0,1400).copy()
-        for k in range(12): glowat(img,(k*170+40*math.sin(t*0.7+k))%W,500+(k*131)%900,70,(255,255,255),110)
-        return img
-    if si==2:
-        img=GRAD((18,40,62),(70,110,134),0,1500).copy()
-        for k in range(26):
-            x=(k*97)%W; y=(k*211+t*40*(1+k%3*0.3))%1500; r=3+k%4
-            ImageDraw.Draw(img).ellipse((x-r,y-r,x+r,y+r),fill=(220,240,255))
-        return img
-    if si==4: return dark_barn((92,60,40),21)
-    if si==5:
-        img=GRAD((240,246,240),(204,224,212),0,1500).copy(); return img
-    if si==6: return dawn_bg(t)
+    if si==0: return kitchen_bg(t)
+    if si in (1,2,3):
+        img=GRAD((150,206,230),(210,238,248),0,1500).copy(); glowat(img,540,600,500,(255,255,255),90); return img
+    if si==4: return GRAD((60,28,26),(30,18,22),0,1500).copy()
+    if si==5: return kitchen_bg(t)
+    if si==6: return GRAD((250,236,206),(236,208,160),0,1500).copy()
+    if si==7: return GRAD((70,26,34),(34,16,22),0,1500).copy()
     return None
-E["nev"]=W_(0,"nevera"); E["afu"]=W_(0,"afuera?")
-E["ley"]=W_(1,"ley"); E["lavar"]=W_(1,"lavar"); E["capa"]=W_(1,"capa")
-E["nev2"]=W_(2,"nevera,"); E["cuar"]=W_(2,"cuarenta"); E["usda"]=W_(2,"USDA.")
-E["ue"]=W_(3,"Unión"); E["lav"]=W_(3,"lavarlos."); E["amb"]=W_(3,"ambiente.")
-E["dan"]=W_(4,"dañarse"); E["cero"]=W_(4,"cero.")
-E["quin"]=W_(5,"quince"); E["gradoa"]=W_(5,"A"); E["perd"]=W_(5,"perdían")
-E["mito"]=W_(6,"mito"); E["ning"]=W_(6,"Ninguno"); E["maneja"]=W_(6,"manejó")
-E["wa"]=W_(7,"WhatsApp"); E["bq"]=W_(7,"Barranquilla")
+E["huevo"]=W_(0,"huevo"); E["fresco"]=W_(0,"fresco?")
+E["agua"]=W_(1,"agua:"); E["mete"]=W_(1,"mete"); E["vaso"]=W_(1,"vaso.")
+E["hunde"]=W_(2,"hunde"); E["acost"]=W_(2,"acostado,"); E["fresco2"]=W_(2,"fresco.")
+E["flota"]=W_(3,"flota,"); E["viejo"]=W_(3,"viejo:"); E["hum"]=W_(3,"humedad"); E["cam"]=W_(3,"cámara"); E["crece"]=W_(3,"crece.")
+E["pod"]=W_(4,"podrido."); E["inst"]=W_(4,"Instituto"); E["fia"]=W_(4,"fiable.")
+E["casc"]=W_(5,"cáscara:"); E["limp"]=W_(5,"limpia"); E["grie"]=W_(5,"grietas.")
+E["clara"]=W_(6,"clara"); E["esp"]=W_(6,"espesa"); E["yema"]=W_(6,"yema"); E["alta"]=W_(6,"alta.")
+E["huele"]=W_(7,"huele"); E["raro"]=W_(7,"raro,"); E["comas"]=W_(7,"comas.")
+E["wa"]=W_(8,"WhatsApp"); E["bq"]=W_(8,"Barranquilla")
 for s,d in T_SC: sfx(s,"whoosh",0.9)
-for k in ("nev","afu","ley","lavar","nev2","cuar","ue","lav","amb","dan","quin","perd","ning","maneja","wa","bq"): sfx(E[k],"pop",0.7)
-sfx(E["cero"],"alarm",0.3); sfx(E["usda"],"chime",0.6); sfx(T_SC[8][0]+0.25,"sparkle")
+for k in ("huevo","fresco","agua","mete","vaso","hunde","acost","fresco2","flota","viejo","hum","cam","crece","pod","inst","fia","casc","limp","grie","clara","esp","yema","alta","huele","raro","comas","wa","bq"): sfx(E[k],"pop",0.7)
+sfx(E["mete"]+0.5,"drop" if False else "pop",0.9); sfx(E["fresco2"],"chime",0.6); sfx(E["fia"],"alarm",0.3); sfx(T_SC[9][0]+0.25,"sparkle")
 def draw_scene(img,si,t):
-    s,d=T_SC[si]; lt=t-s; a=sa(lt,d); cx=W//2; bob=5*math.sin(lt*3)
+    s,d=T_SC[si]; lt=t-s; a=sa(lt,d); cx=W//2; bob=6*math.sin(lt*3)
     bd=backdrop(si,t,lt)
     if bd is not None: img.paste(bd,(0,0))
     if si==0:
-        paste(img,chip_sprite("¿NEVERA O AFUERA?"),cx,420,alpha=a)
-        poptxt(img,"¿El huevo va en","lora",80,INK,cx,620,s+0.3,t,a)
-        poptxt(img,"la nevera?","lorai",130,(190,80,20),cx,740,E["nev"]-0.2,t,a)
-        paste(img,fridge(250),270,1020,scale=eb((t-E["nev"])/0.6),alpha=a)
-        paste(img,tray(330),790,1130,scale=eb((t-E["afu"])/0.6),alpha=a)
-        poptxt(img,"¿o afuera?","lorai",70,(120,50,14),790,930,E["afu"],t,a)
+        paste(img,chip_sprite("HUEVO FRESCO"),cx,440,alpha=a)
+        poptxt(img,"¿Está fresco","lora",100,INK,cx,640,s+0.3,t,a)
+        poptxt(img,"tu huevo?","lorai",120,(190,80,20),cx,770,E["fresco"]-0.4,t,a)
+        paste(img,egg(330),cx,1090+bob,scale=eb((t-E["huevo"]+0.3)/0.6),alpha=a)
     elif si==1:
-        paste(img,chip_sprite("ESTADOS UNIDOS"),cx,420,alpha=a)
-        paste(img,egg(330),cx,950+bob,alpha=a)
-        paste(img,drop(100),cx-190,720-10*math.sin(lt*5),scale=eb((t-E["lavar"])/0.4),alpha=a)
-        paste(img,drop(80),cx+190,740+10*math.sin(lt*5),scale=eb((t-E["lavar"]-0.1)/0.4),alpha=a)
-        k=clamp((t-E["capa"])/1.2)
-        ring=Image.new("RGBA",(420,500),(0,0,0,0)); ImageDraw.Draw(ring).ellipse((10,10,410,490),outline=(80,170,240,int(255*(1-k))),width=10)
-        paste(img,ring,cx,950+bob,alpha=a)
-        poptxt(img,"LAVADO","poppins",84,(30,90,150),cx,1230,E["ley"],t,a)
-        fadetxt(img,"LE QUITA SU CAPA NATURAL","mono",30,(40,80,120),cx,1310,E["capa"],t,a,track=3)
+        paste(img,chip_sprite("PRUEBA DEL AGUA"),cx,440,alpha=a)
+        paste(img,glass(420),cx,1050,scale=eb((t-s-0.2)/0.5),alpha=a)
+        k=clamp((t-E["mete"])/1.0); ey=720+(1-(1-k)**2)*450 if t>=E["mete"] else 640
+        paste(img,egg(130),cx,ey,rot=-8*k,alpha=a)
     elif si==2:
-        paste(img,chip_sprite("SE GUARDAN EN NEVERA"),cx,420,alpha=a)
-        paste(img,fridge(300),330,1000,scale=eb((t-E["nev2"])/0.6),alpha=a)
-        poptxt(img,"40 °F","poppins",140,YEL,740,800,E["cuar"],t,a,stroke=9)
-        fadetxt(img,"O MENOS","mono",44,CREAM,740,910,E["cuar"]+0.2,t,a,track=8,stroke=6)
-        paste(img,text_sprite("según el USDA","lorai",54,(190,230,255)),740,1010,alpha=a*eo((t-E["usda"]+0.4)/0.4))
+        paste(img,chip_sprite("SE HUNDE"),cx,440,alpha=a)
+        paste(img,glass(420),cx,1050,alpha=a)
+        paste(img,egg(130),cx,1255,rot=85,alpha=a)
+        paste(img,check(130),cx+300,760,scale=eb((t-E["fresco2"]+0.4)/0.45),alpha=a)
+        poptxt(img,"ACOSTADO = FRESCO","poppins",44,(40,90,130),cx,660,E["acost"]-0.2,t,a)
     elif si==3:
-        paste(img,chip_sprite("UNIÓN EUROPEA"),cx,420,alpha=a)
-        paste(img,tray(380),cx,1060,scale=eb((t-s-0.3)/0.6),alpha=a)
-        paste(img,xmark(130),270,760,scale=eb((t-E["lav"])/0.4),alpha=a)
-        fadetxt(img,"NO SE LAVAN","mono",40,RED,270,880,E["lav"]+0.15,t,a,track=5)
-        paste(img,check(130),810,760,scale=eb((t-E["amb"]+0.3)/0.4),alpha=a)
-        fadetxt(img,"CONSERVAN SU CAPA","mono",34,(24,120,64),810,880,E["amb"]-0.1,t,a,track=3)
-        poptxt(img,"temperatura ambiente","lorai",64,(120,50,14),cx,640,E["amb"]-0.8,t,a)
+        paste(img,chip_sprite("SI FLOTA"),cx,440,alpha=a)
+        paste(img,glass(420),cx,1050,alpha=a)
+        paste(img,egg(130),cx,930+8*math.sin(lt*3),rot=-8,alpha=a)
+        paste(img,calendar(150),cx-330,780,scale=eb((t-E["viejo"])/0.45),alpha=a)
+        fadetxt(img,"VIEJO","mono",34,(40,90,130),cx-330,880,E["viejo"]+0.1,t,a,track=4)
+        fadetxt(img,"PIERDE HUMEDAD","mono",28,(40,90,130),cx+290,740,E["hum"]-0.2,t,a,track=2)
+        fadetxt(img,"CÁMARA DE AIRE","mono",28,(40,90,130),cx+290,800,E["cam"]-0.2,t,a,track=2)
+        paste(img,disc(16,(255,255,255)),cx,880+10*math.sin(lt*4),scale=eb((t-E["crece"]+0.4)/0.4),alpha=a*0.9)
     elif si==4:
-        paste(img,chip_sprite("OJO"),cx,420,alpha=a)
-        paste(img,egg(360),cx,1000+bob,alpha=a)
-        for (x1,y1,x2,y2) in ((0,-80,30,-10),(30,-10,-20,50),(-20,50,20,110)):
-            if eo((t-E["dan"])/0.5)>0: ImageDraw.Draw(img).line([(cx+x1,1000+y1),(cx+x2,1000+y2)],fill=(100,60,30),width=8)
-        paste(img,warn(190),820,780,scale=eb((t-E["dan"])/0.45),rot=math.sin(lt*7)*5,alpha=a)
-        poptxt(img,"riesgo ≠ 0","poppins",96,YEL,cx,1280,E["cero"]-0.3,t,a,stroke=9)
+        paste(img,chip_sprite("OJO"),cx,440,alpha=a)
+        paste(img,egg(260),cx,980+bob,scale=eb((t-s-0.2)/0.5),alpha=a)
+        paste(img,xmark(180),cx+170,860,scale=eb((t-E["pod"])/0.45),alpha=a)
+        poptxt(img,"FLOTAR ≠ PODRIDO","poppins",58,YEL,cx,1280,E["pod"]-0.2,t,a,stroke=8)
+        fadetxt(img,"INSTITUTO DE ESTUDIOS DEL HUEVO","mono",26,CREAM,cx,1360,E["inst"],t,a,track=2,stroke=6)
+        fadetxt(img,"“LA PRUEBA NO ES FIABLE”","mono",30,ORANGE,cx,1410,E["fia"]-0.4,t,a,track=2,stroke=6)
     elif si==5:
-        paste(img,chip_sprite("EL ESTUDIO"),cx,420,alpha=a)
-        poptxt(img,"15 semanas","poppins",96,(20,80,60),cx,640,E["quin"]-0.2,t,a)
-        od=ImageDraw.Draw(img)
-        k=eo((t-E["quin"])/1.2); k2=eo((t-E["perd"])/1.2)
-        od.rounded_rectangle((180,900,900,980),radius=40,fill=(210,226,214)); od.rounded_rectangle((180,900,180+int(720*0.92*k),980),radius=40,fill=(80,190,110))
-        od.rounded_rectangle((180,1100,900,1180),radius=40,fill=(226,214,210)); od.rounded_rectangle((180,1100,180+int(720*(1-0.7*k2)*min(1,k2*3)),1180),radius=40,fill=(230,120,70))
-        fadetxt(img,"NEVERA · GRADO A","mono",34,(20,80,50),cx,850,E["quin"]+0.4,t,a,track=4)
-        fadetxt(img,"AMBIENTE · PIERDE CALIDAD","mono",34,(140,50,30),cx,1050,E["perd"],t,a,track=3)
+        paste(img,chip_sprite("LA CÁSCARA"),cx,440,alpha=a)
+        paste(img,egg(300),cx,1000+bob*0.5,scale=eb((t-s-0.2)/0.5),alpha=a)
+        paste(img,magn(240),cx+210,1120,scale=eb((t-E["casc"])/0.5),alpha=a)
+        paste(img,check(100),cx-330,820,scale=eb((t-E["limp"])/0.4),alpha=a)
+        fadetxt(img,"LIMPIA","mono",32,(110,50,14),cx-330,900,E["limp"]+0.1,t,a,track=4)
+        paste(img,check(100),cx+330,780,scale=eb((t-E["grie"])/0.4),alpha=a)
+        fadetxt(img,"SIN GRIETAS","mono",32,(110,50,14),cx+330,860,E["grie"]+0.1,t,a,track=3)
     elif si==6:
-        paste(img,chip_sprite("¿MITO O VERDAD?"),cx,420,alpha=a)
-        poptxt(img,"Ni mito","lora",100,INK,cx,660,E["mito"],t,a)
-        poptxt(img,"ni verdad absoluta","lorai",74,(160,70,20),cx,780,E["ning"],t,a)
-        paste(img,fridge(220),310,1090,scale=eb((t-E["maneja"]-0.3)/0.5),alpha=a)
-        paste(img,check(110),460,900,scale=eb((t-E["maneja"]-0.6)/0.4),alpha=a)
-        paste(img,egg(200),780,1090,scale=eb((t-E["maneja"])/0.5),alpha=a)
-        fadetxt(img,"LO CLAVE: CÓMO SE MANEJÓ","mono",32,(110,50,14),cx,1290,E["maneja"],t,a,track=3)
+        paste(img,chip_sprite("AL ROMPERLO"),cx,440,alpha=a)
+        paste(img,plateegg(560),cx,1020,scale=eb((t-s-0.2)/0.5),alpha=a)
+        poptxt(img,"CLARA ESPESA","poppins",56,(120,70,20),cx-200,720,E["esp"]-0.3,t,a)
+        poptxt(img,"YEMA ALTA","poppins",56,(190,80,20),cx+200,1300,E["alta"]-0.3,t,a)
     elif si==7:
-        brand_scene(img,s,t,a,lt,[(230,egg(150)),(540,tray(240)),(850,egg(150))],E["wa"],E["bq"])
+        paste(img,chip_sprite("CUIDADO"),cx,440,alpha=a)
+        paste(img,warn(300),cx,900+bob,scale=eb((t-s-0.2)/0.5),alpha=a)
+        poptxt(img,"Huele mal","lora",88,CREAM,cx,1190,E["huele"]-0.2,t,a,stroke=7)
+        poptxt(img,"o se ve raro","lorai",80,ORANGE,cx,1290,E["raro"]-0.4,t,a,stroke=7)
+    elif si==8:
+        brand_scene(img,s,t,a,lt,[(230,egg(150)),(540,queso(220)),(850,hen(200))],E["wa"],E["bq"],"PÍDELO FÁCIL")
     else:
         closing_scene(img,lt)
-
 def draw_captions(img,t):
     i=cur_line(t)
     if i==len(LINES)-1: return

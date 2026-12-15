@@ -1,13 +1,14 @@
 DIALOG = [
- ("N","¿El huevo va en la nevera o afuera? Depende de cómo se maneje."),
- ("N","En Estados Unidos, la ley manda lavar los huevos comerciales, y eso les quita su capa protectora natural."),
- ("N","Por eso allá se guardan en nevera, a cuarenta grados Fahrenheit o menos, según el USDA."),
- ("N","En la Unión Europea no se permite lavarlos. Conservan su capa, y muchos los guardan a temperatura ambiente."),
- ("N","Pero esa capa puede dañarse sin que lo notes, así que el riesgo no es cero."),
- ("N","Un estudio del USDA vio huevos refrigerados en grado A después de quince semanas. Los de ambiente perdían calidad más rápido."),
- ("N","Entonces, ¿mito o verdad? Ninguno de los dos. La nevera conserva mejor la calidad, y lo importante es saber cómo se manejó el huevo."),
- ("N","Si quieres huevos criollos, pídelos por WhatsApp en Rancho Ruiseñor. Envíos a Barranquilla y a todo el Atlántico."),
- ("N","Cuida lo que comes, come de forma real. Rancho Ruiseñor."),
+ ("N",'¿Cómo saber si un huevo está fresco?'),
+ ("N",'Mucha gente hace la prueba del agua: mete el huevo en un vaso.'),
+ ("N",'Si se hunde y queda acostado, según varias guías, es fresco.'),
+ ("N",'Si flota, es un huevo viejo: con el tiempo pierde humedad y su cámara de aire crece.'),
+ ("N",'Pero flotar no significa que esté podrido. Según el Instituto de Estudios del Huevo, esta prueba no es fiable.'),
+ ("N",'Mira mejor la cáscara: limpia y sin grietas.'),
+ ("N",'Y al romperlo, un huevo fresco tiene la clara espesa y la yema alta.'),
+ ("N",'Si huele mal o se ve raro, no lo comas.'),
+ ("N",'Pídelo por WhatsApp en Rancho Ruiseñor. Envíos a Barranquilla y a todo el Atlántico.'),
+ ("N",'Cuida lo que comes, come de forma real. Rancho Ruiseñor.'),
 ]
 SPK=[s for s,_ in DIALOG]; LINES=[t for _,t in DIALOG]
-SAY={"WhatsApp":"Guatsap","USDA":"U ese de a","Fahrenheit":"Farenjait"}
+SAY={"WhatsApp":"Guatsap"}
