@@ -9,7 +9,6 @@ DIALOG = [
  ("N",'Por eso puede aparecer una cresta mayor y el canto, rasgos de gallo.'),
  ("N",'Pero casi nunca ponen huevos ni tienen crías.'),
  ("N",'En dos mil diez, científicos de Escocia hallaron que en las aves cada célula lleva su propia identidad sexual, no solo las hormonas.'),
- ("N",'Pídelo por WhatsApp en Rancho Ruiseñor. Envíos a Barranquilla y a todo el Atlántico.'),
  ("N",'Cuida lo que comes, come de forma real. Rancho Ruiseñor.'),
 ]
 SPK=[s for s,_ in DIALOG]; LINES=[t for _,t in DIALOG]

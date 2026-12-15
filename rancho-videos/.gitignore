@@ -26,3 +26,6 @@ gallina3d/render_*.log
 gallina3d/preview.png
 gallina3d/chk*.png
 gallina3d/s.png
+gallina3d/[vwtz]*.png
+gallina3d/tr.png
+gallina3d/*.mp4

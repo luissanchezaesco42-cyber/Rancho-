@@ -25,7 +25,7 @@ def font(kind, size):
 
 # ---------------- timeline ----------------
 INFO=json.load(open(os.path.join(os.path.dirname(__file__),"seg/info.json")))
-SCENES=[(i,i) for i in range(12)]      # grupos de líneas
+SCENES=[(i,i) for i in range(11)]      # grupos de líneas
 SC_OF={}; 
 for si,(a,b) in enumerate(SCENES):
     for i in range(a,b+1): SC_OF[i]=si
@@ -926,12 +926,11 @@ E["partes"]=W_(6,"partes"); E["ovario6"]=W_(6,"ovario,"); E["testi6"]=W_(6,"test
 E["canto"]=W_(7,"canto,")
 E["huevos8"]=W_(8,"ponen"); E["nunca8"]=W_(8,"huevos")+0.45; E["crias8"]=W_(8,"crías.")
 E["diez"]=W_(9,"diez,"); E["cada9"]=W_(9,"cada"); E["horm9"]=W_(9,"hormonas.")
-E["wa"]=W_(10,"WhatsApp"); E["bq"]=W_(10,"Barranquilla")
 if len(sys.argv)>1 and sys.argv[1]=="ev":
     json.dump({"total":TOTAL,"scenes":[[s,d] for s,d in T_SC],"ev":{k:round(v,3) for k,v in E.items()}},open(os.path.join(HERE,"events.json"),"w")); print("events ok",round(TOTAL,2)); sys.exit(0)
 for s,d in T_SC: sfx(s,"whoosh",0.9)
-for k in ("cresta0","canta0","gallo","hembra0","solo0","izq0","quiste","poner","tejido","crecer","partes","ovario6","testi6","ovotestis0","canto","huevos8","crias8","diez","cada9","horm9","wa","bq"): sfx(E[k],"pop",0.7)
-sfx(E["hembra0"],"chime",0.6); sfx(E["quiste"],"alarm",0.25); sfx(E["ovotestis0"],"sparkle",0.8); sfx(E["nunca8"],"stamp",0.6); sfx(E["canto"],"chime",0.5); sfx(T_SC[11][0]+0.25,"sparkle")
+for k in ("cresta0","canta0","gallo","hembra0","solo0","izq0","quiste","poner","tejido","crecer","partes","ovario6","testi6","ovotestis0","canto","huevos8","crias8","diez","cada9","horm9"): sfx(E[k],"pop",0.7)
+sfx(E["hembra0"],"chime",0.6); sfx(E["quiste"],"alarm",0.25); sfx(E["ovotestis0"],"sparkle",0.8); sfx(E["nunca8"],"stamp",0.6); sfx(E["canto"],"chime",0.5); sfx(T_SC[10][0]+0.25,"sparkle")
 CH=["AL AMANECER","¿SE VOLVIÓ GALLO?","POR DENTRO","UN SOLO OVARIO","SI SE DAÑA","EL LADO DERECHO","OVOTESTIS","RASGOS DE GALLO","SIN HUEVOS NI CRÍAS","CADA CÉLULA"]
 def draw_scene(img,si,t):
     s,d=T_SC[si]; lt=t-s; a=sa(lt,d); cx=W//2
@@ -951,9 +950,8 @@ def draw_scene(img,si,t):
         poptxt(img,"2010","poppins",150,YEL,cx,640,E["diez"]-0.4,t,a,stroke=12)
         fadetxt(img,"ESCOCIA · INSTITUTO ROSLIN","mono",28,CREAM,cx,740,E["diez"]+0.3,t,a,track=3,stroke=7)
         fadetxt(img,"SU PROPIA IDENTIDAD SEXUAL","mono",32,ORANGE,cx,1180,E["cada9"]+0.4,t,a,track=3,stroke=7)
-    elif si==10: brand_scene(img,s,t,a,lt,[],E["wa"],E["bq"],"PÍDELO FÁCIL")
     elif si==8: poptxt(img,"CASI NUNCA","poppins",84,(255,120,150),cx,1160,E["nunca8"]-0.2,t,a,stroke=10,rot=-3)
-    elif si==11: closing_scene(img,lt)
+    elif si==10: closing_scene(img,lt)
 def draw_captions(img,t):
     i=cur_line(t)
     if i==len(LINES)-1: return
