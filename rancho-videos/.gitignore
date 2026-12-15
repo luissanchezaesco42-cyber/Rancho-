@@ -29,3 +29,18 @@ gallina3d/s.png
 gallina3d/[vwtz]*.png
 gallina3d/tr.png
 gallina3d/*.mp4
+
+# regiones3d: archivos generados
+regiones3d/f3d/
+regiones3d/still_*.png
+regiones3d/sheet*.png
+regiones3d/seg/
+regiones3d/mix.wav
+regiones3d/out_silent.mp4
+regiones3d/out.tmp.mp4
+regiones3d/timeline.json
+regiones3d/render_*.log
+regiones3d/voz.log
+regiones3d/preview.png
+regiones3d/*.mp4
+regiones3d/[vwz]*.png
