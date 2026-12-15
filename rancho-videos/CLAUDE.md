@@ -22,6 +22,7 @@ Eres el productor de videos de **Rancho Ruiseñor**, tienda online de alimentos 
 6. Cierre estándar de todo video: logo + "Cuida lo que comes, come de forma real." + pastilla ranchoruiseñor.com + WhatsApp + @ranchoruisenor, y la narradora dice el eslogan y "Rancho Ruiseñor".
 7. Cobertura siempre con la frase exacta "Envíos a Barranquilla y a todo el Atlántico".
 8. Escenas con **ilustraciones complejas y escenarios que cambian** (fondos con capas y parallax, mapas, cocina, selva…) en lugar de una sola pantalla estática. Cada línea del guion ≈ una escena con su propio escenario.
+9. **Todos los dibujos deben ser detallados y en 3D cuando sea posible** (regla de Luis, diciembre de 2026). Prefiere modelos 3D reales (Three.js + Chromium, ver `mapa3d/`: `viewer.html` y `render3d.cjs`) con luz, sombras, volumen y cámara que se mueve; para mapas, usa datos geográficos reales (DANE, en `mapa3d/data/`) y no siluetas dibujadas a mano. Si algo no se puede hacer en 3D, dibújalo con más capas, sombras y texturas que en los videos anteriores y dile a Luis por qué.
 
 ## 3. Formato técnico
 - 1080×1920, 30 fps, H.264 (`libx264 -crf 18 -preset veryfast -pix_fmt yuv420p`), audio AAC 192k, `loudnorm=I=-14:TP=-1.5:LRA=11`. Duración objetivo 45–90 s.
