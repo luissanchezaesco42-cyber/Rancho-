@@ -939,7 +939,9 @@ def draw_scene(img,si,t):
     elif si==8:
         poptxt(img,"NO ES UN RANKING","poppins",72,(255,120,150),cx,1215,s+0.6,t,a,stroke=10,rot=-2)
         fadetxt(img,"LA FRUTA QUE IDENTIFICA A CADA REGIÓN","mono",28,CREAM,cx,1305,s+1.3,t,a,track=2,stroke=7)
-    else: closing_scene(img,lt)
+    elif si==0:
+        fadetxt(img,"6 REGIONES · 1 FRUTA POR REGIÓN","mono",30,CREAM,cx,1240,s+0.8,t,a,track=3,stroke=7)
+    elif si==9: closing_scene(img,lt)
 def draw_captions(img,t):
     i=cur_line(t)
     if i==len(LINES)-1: return

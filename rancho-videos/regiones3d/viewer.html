@@ -62,8 +62,8 @@ REG.forEach((R,ri)=>{
 });
 // suelo
 {const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');const gr=x.createRadialGradient(256,256,20,256,256,256);gr.addColorStop(0,'#1b4b53');gr.addColorStop(1,'#0a181c');x.fillStyle=gr;x.fillRect(0,0,512,512);
- const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const p=new THREE.Mesh(new THREE.PlaneGeometry(14000,14000),new THREE.MeshBasicMaterial({map:t,fog:true}));p.rotation.x=-Math.PI/2;p.position.set(-200,-1.5,-200);scene.add(p);
- const gh=new THREE.GridHelper(6000,60,0x2a6a74,0x1d4a52);gh.position.set(-200,-1,-200);gh.material.transparent=true;gh.material.opacity=0.25;scene.add(gh);}
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const p=new THREE.Mesh(new THREE.PlaneGeometry(14000,14000),new THREE.MeshBasicMaterial({map:t,fog:true}));p.rotation.x=-Math.PI/2;p.position.set(-200,-1.5,-200);scene.add(p);window.FLOOR=p;
+ const gh=new THREE.GridHelper(6000,60,0x2a6a74,0x1d4a52);window.GRID=gh;gh.position.set(-200,-1,-200);gh.material.transparent=true;gh.material.opacity=0.25;scene.add(gh);}
 function sprite(name,sub,col,px){
   const c=document.createElement('canvas');c.width=640;c.height=170;const x=c.getContext('2d');
   x.font='bold 64px Poppins';const w=Math.max(x.measureText(name).width,sub?x.measureText(sub).width*0.7:0)+70;
@@ -181,7 +181,7 @@ window.frame=(t)=>{
   const h=lifts(t);
   REG.forEach((R,i)=>{R.grp.scale.z=h[i];const act=(si>=1&&si<=6)?(i===si-1?1:0.28):(si===0?0.9:0.85);R.mat.color.setRGB(R.col[0]/255*act,R.col[1]/255*act,R.col[2]/255*act);
     const lab=R.lab;lab.visible=false});
-  for(const k in fruit)fruit[k].visible=false; sparks.visible=false; land.visible=true;
+  for(const k in fruit)fruit[k].visible=false; sparks.visible=false; land.visible=true; FLOOR.visible=true; GRID.visible=true;
   const showLab=(i,dx,dy,px,op=1)=>{const R=REG[i],l=R.lab;l.visible=true;l.scale.set(px/0.76*640/170,px/0.76,1);l.position.set(R.c[0]+dx,h[i]+14,-(R.c[1]+dy));l.material.opacity=op};
   const place=(name,i,size,lift,spin,pop=1,off=[0,0],extra=0)=>{const f=fruit[name];f.visible=true;const R=REG[i];const k=back(pop);f.scale.setScalar(Math.max(0.001,size*k));
     f.position.set(R.c[0]+off[0],h[i]+lift+Math.sin(t*1.7+i)*size*0.04,-(R.c[1]+off[1]));f.rotation.y=spin;f.rotation.x=0.12*Math.sin(t*0.9)};
@@ -204,7 +204,7 @@ window.frame=(t)=>{
     nm.forEach((n,i)=>{const f=fruit[n],sh=(f.children[0].userData.shift||0)*sz*0.5;place(n,i,sz*0.5,120+sz*0.5+sh,t*0.8+i,(lt-0.2-0.3*i)/0.6,[0,0])});
     REG.forEach((R,i)=>showLab(i,0,-R.h*0.3,34,0.9));
   }else{ // cierre
-    land.visible=false;sparks.visible=true;scene.background.set(0x0e2418);scene.fog.color.set(0x0e2418);
+    land.visible=false;FLOOR.visible=false;GRID.visible=false;sparks.visible=true;scene.background.set(0x0e2418);scene.fog.color.set(0x0e2418);
     const p=sparks.geometry.attributes.position,b=sparks.userData.base;for(let i=0;i<p.count;i++)p.setXYZ(i,b[i*3]+0.3*Math.sin(t+i),((b[i*3+1]+2+t*0.5)%14)-2,b[i*3+2]);p.needsUpdate=true;
     camera.clearViewOffset();camera.fov=34;camera.near=0.1;camera.far=100;camera.updateProjectionMatrix();camera.position.set(0,4,12);camera.lookAt(0,4,0);
   }
