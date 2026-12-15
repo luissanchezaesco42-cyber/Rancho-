@@ -1,0 +1,1 @@
+{ "name":"mapa3d","private":true,"description":"Mapa 3D de Colombia por municipios (Three.js + Playwright)","dependencies":{"three":"0.170.0"} }
