@@ -24,3 +24,5 @@ gallina3d/out.tmp.mp4
 gallina3d/timeline.json
 gallina3d/render_*.log
 gallina3d/preview.png
+gallina3d/chk*.png
+gallina3d/s.png

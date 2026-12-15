@@ -946,7 +946,7 @@ def draw_scene(img,si,t):
         fadetxt(img,"(EL GALLO ES ZZ)","mono",32,CREAM,cx,1215,E["hembra0"]+0.3,t,a,track=3,stroke=7)
     elif si==4: poptxt(img,"DEJA DE PONER","poppins",72,(255,120,150),cx,1160,E["poner"]-0.4,t,a,stroke=9)
     elif si==5: poptxt(img,"VUELVE A CRECER","poppins",64,YEL,cx,1160,E["crecer"]-0.4,t,a,stroke=9)
-    elif si==7: poptxt(img,"¡QUIQUIRIQUÍ!","poppins",76,YEL,cx,640,E["canto"]-0.1,t,a,stroke=9,rot=3)
+    elif si==7: poptxt(img,"¡QUIQUIRIQUÍ!","poppins",76,YEL,cx,330,E["canto"]-0.1,t,a,stroke=9,rot=3)
     elif si==9:
         poptxt(img,"2010","poppins",150,YEL,cx,640,E["diez"]-0.4,t,a,stroke=12)
         fadetxt(img,"ESCOCIA · INSTITUTO ROSLIN","mono",28,CREAM,cx,740,E["diez"]+0.3,t,a,track=3,stroke=7)
