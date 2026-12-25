@@ -26,4 +26,6 @@ Conviene conectar el portátil a la TV para que todos vean el tablero.
 - **Puerto ocupado:** `PORT=3001 node server.js` (en Windows: `set PORT=3001 && node server.js`).
 - **Sin celulares:** abre `index.html` directo; cada equipo usa las teclas **A** y **L**.
 
+Hay sonidos, confeti y animaciones (botón 🔊 arriba a la derecha para silenciar). Los celulares también suenan y vibran.
+
 Para detener el servidor, cierra la ventana o pulsa Ctrl+C.
