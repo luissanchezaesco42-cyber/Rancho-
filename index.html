@@ -17,6 +17,10 @@
   .team.active{border-color:var(--gold);box-shadow:0 4px 10px #0006}
   .team input{background:none;border:0;border-bottom:1px dashed #fff6;color:#fff;text-align:center;font-size:1rem;width:90%}
   .team .pts{font-size:2.2rem;font-weight:bold;color:var(--gold)}
+  .cats{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+  .chip{background:var(--card);color:#fff;border:2px solid #6b57c9;border-radius:20px;padding:6px 12px;cursor:pointer;font-size:.9rem}
+  .chip.on{background:var(--gold);color:#2a1700;border-color:var(--gold);font-weight:bold}
+  .qcat{font-size:.85rem;font-weight:normal;opacity:.8}
   .bank{text-align:center;font-size:1.1rem;margin:6px 0}
   .bank b{color:var(--teal);font-size:1.6rem}
   .question{background:var(--gold);color:#2a1700;border-radius:14px;padding:14px;text-align:center;font-size:1.3rem;font-weight:bold;margin:8px 0}
@@ -46,6 +50,7 @@
     <div class="team active" id="t0"><input id="n0" value="Equipo Rancho" aria-label="Nombre equipo 1"><div class="pts" id="p0">0</div></div>
     <div class="team" id="t1"><input id="n1" value="Equipo Fiesta" aria-label="Nombre equipo 2"><div class="pts" id="p1">0</div></div>
   </div>
+  <div class="cats" id="cats"></div>
   <div class="bank">En juego: <b id="bank">0</b> pts <span id="mult"></span></div>
   <div class="question" id="q"></div>
   <div class="board" id="board"></div>
@@ -57,19 +62,49 @@
     <button class="b" id="next">Siguiente pregunta ▶</button>
     <button class="b" id="swap">🔁 Cambiar turno</button>
   </div>
-  <div class="hint">Toca una respuesta para revelarla y sumar puntos al banco. 3 errores = el otro equipo puede robar. Atajos: 1-6 revelar, X error, N siguiente.</div>
+  <div class="hint">Toca una respuesta para revelarla y sumar puntos al banco. Elige temas arriba (puedes combinar varios). 3 errores = el otro equipo puede robar. Atajos: 1-6 revelar, X error, N siguiente.</div>
 </div>
 <script>
 const QUESTIONS=[
- {q:"Menciona algo que no puede faltar en una fiesta latina",a:[["Música / Reguetón",34],["Comida",24],["Bebidas / Cerveza",18],["Baile",12],["Piñata / Pastel",8],["Familia",4]]},
- {q:"Algo que dice tu mamá cuando te portas mal",a:[["¡Ya verás cuando llegue tu papá!",36],["Te voy a dar con la chancla",30],["Con nombre completo",16],["Ay, Dios mío",10],["Eso no se hace",8]]},
- {q:"Un platillo típico en una comida familiar",a:[["Tacos",28],["Arroz con frijoles",22],["Pozole / Sancocho",18],["Asado / Carne asada",16],["Tamales",10],["Empanadas",6]]},
- {q:"Algo que la gente hace cuando llega tarde",a:[["Dice que había tráfico",40],["Pide perdón",22],["Dice 'ya voy en camino'",20],["Culpa al reloj",10],["Trae regalo",8]]},
- {q:"Un deporte que se ve en toda Latinoamérica",a:[["Fútbol",62],["Béisbol",16],["Boxeo",10],["Básquetbol",7],["Lucha libre",5]]},
- {q:"Cosas que se hacen en Navidad",a:[["Cenar en familia",30],["Posadas / Misa de gallo",22],["Abrir regalos",20],["Tronar cohetes",14],["Poner el nacimiento",8],["Tomar ponche / ron",6]]},
- {q:"Algo que siempre se guarda en la cocina de la abuela",a:[["Bolsas de plástico",32],["Tuppers de helado",30],["Tortillas / Pan",14],["Frijoles",12],["Santos y velas",8],["Dulces viejos",4]]}
+ // Cultura latina
+ {c:"🎉 Cultura",q:"Menciona algo que no puede faltar en una fiesta latina",a:[["Música / Reguetón",34],["Comida",24],["Bebidas / Cerveza",18],["Baile",12],["Piñata / Pastel",8],["Familia",4]]},
+ {c:"🎉 Cultura",q:"Algo que dice tu mamá cuando te portas mal",a:[["¡Ya verás cuando llegue tu papá!",36],["Te voy a dar con la chancla",30],["Te llama por tu nombre completo",16],["Ay, Dios mío",10],["Eso no se hace",8]]},
+ {c:"🎉 Cultura",q:"Cosas que se hacen en Navidad",a:[["Cenar en familia",30],["Posadas / Misa de gallo",22],["Abrir regalos",20],["Tronar cohetes",14],["Poner el nacimiento",8],["Tomar ponche / ron",6]]},
+ {c:"🎉 Cultura",q:"Algo que siempre se guarda en la cocina de la abuela",a:[["Bolsas de plástico",32],["Tuppers de helado",30],["Tortillas / Pan",14],["Frijoles",12],["Santos y velas",8],["Dulces viejos",4]]},
+ // Comida
+ {c:"🌮 Comida",q:"Un platillo típico en una comida familiar",a:[["Tacos",28],["Arroz con frijoles",22],["Pozole / Sancocho",18],["Asado / Carne asada",16],["Tamales",10],["Empanadas",6]]},
+ {c:"🌮 Comida",q:"Un ingrediente que lleva casi todo platillo latino",a:[["Chile / Ají",30],["Cebolla",24],["Ajo",20],["Cilantro",14],["Limón",8],["Maíz",4]]},
+ {c:"🌮 Comida",q:"Una fruta tropical",a:[["Mango",30],["Piña",22],["Plátano / Banana",20],["Papaya",14],["Coco",9],["Maracuyá",5]]},
+ // Música
+ {c:"🎵 Música",q:"Un instrumento típico de la música latina",a:[["Guitarra",34],["Trompeta (mariachi)",20],["Acordeón",16],["Tambores / Congas",14],["Maracas",10],["Güiro",6]]},
+ {c:"🎵 Música",q:"Un género musical latino",a:[["Reguetón",30],["Salsa",22],["Cumbia",18],["Bachata",14],["Mariachi / Ranchera",10],["Vallenato",6]]},
+ {c:"🎵 Música",q:"Un artista latino famoso",a:[["Shakira",26],["Bad Bunny",24],["Luis Miguel",16],["Juan Gabriel",14],["Selena",12],["Celia Cruz",8]]},
+ {c:"🎵 Música",q:"Algo que se hace en un karaoke",a:[["Cantar desafinado",34],["Pedir canción de José José",20],["Aplaudir",18],["Beber",16],["Grabar con el celular",12]]},
+ // Historia
+ {c:"📜 Historia",q:"Un libertador o héroe de la independencia",a:[["Simón Bolívar",34],["Miguel Hidalgo",22],["José de San Martín",18],["Benito Juárez",12],["José Martí",9],["Emiliano Zapata",5]]},
+ {c:"📜 Historia",q:"Una civilización antigua de América",a:[["Aztecas / Mexicas",34],["Mayas",30],["Incas",24],["Olmecas",6],["Toltecas",6]]},
+ {c:"📜 Historia",q:"Un monumento o sitio histórico famoso",a:[["Machu Picchu",30],["Chichén Itzá",28],["Pirámides de Teotihuacán",18],["Cristo Redentor",14],["Tikal",6],["Cartagena de Indias",4]]},
+ {c:"📜 Historia",q:"Un invento o hecho histórico de la humanidad",a:[["La rueda",30],["La imprenta",22],["La electricidad / bombilla",20],["El avión",16],["La pólvora",8],["El teléfono",4]]},
+ // Ciencia
+ {c:"🔬 Ciencia",q:"Un planeta del sistema solar",a:[["Marte",30],["Tierra",22],["Júpiter",18],["Saturno",14],["Venus",10],["Mercurio",6]]},
+ {c:"🔬 Ciencia",q:"Un científico famoso",a:[["Albert Einstein",40],["Isaac Newton",22],["Marie Curie",14],["Stephen Hawking",12],["Galileo",8],["Darwin",4]]},
+ {c:"🔬 Ciencia",q:"Un órgano del cuerpo humano",a:[["Corazón",34],["Cerebro",26],["Pulmones",14],["Hígado",12],["Riñones",8],["Estómago",6]]},
+ {c:"🔬 Ciencia",q:"Un elemento de la tabla periódica",a:[["Oxígeno",30],["Hidrógeno",22],["Oro",18],["Carbono",14],["Hierro",10],["Helio",6]]},
+ // Deportes
+ {c:"⚽ Deportes",q:"Un deporte que se ve en toda Latinoamérica",a:[["Fútbol",62],["Béisbol",16],["Boxeo",10],["Básquetbol",7],["Lucha libre",5]]},
+ {c:"⚽ Deportes",q:"Un jugador de fútbol famoso",a:[["Messi",36],["Maradona",22],["Pelé",16],["Cristiano Ronaldo",14],["Neymar",8],["Chicharito",4]]},
+ {c:"⚽ Deportes",q:"Un país campeón del mundo en fútbol",a:[["Brasil",34],["Argentina",30],["Alemania",14],["Francia",10],["Italia",8],["Uruguay",4]]},
+ // Geografía
+ {c:"🌎 Geografía",q:"Un país de Latinoamérica",a:[["México",30],["Argentina",20],["Colombia",18],["Brasil",14],["Perú",10],["Chile",8]]},
+ {c:"🌎 Geografía",q:"Un río famoso del mundo",a:[["Amazonas",36],["Nilo",26],["Misisipi",12],["Danubio",10],["Río Bravo",10],["Orinoco",6]]},
+ // Cine y TV
+ {c:"🎬 Cine y TV",q:"Una película animada que todos han visto",a:[["Coco",30],["El Rey León",26],["Toy Story",18],["Shrek",14],["Frozen",8],["Encanto",4]]},
+ {c:"🎬 Cine y TV",q:"Una telenovela o serie latina famosa",a:[["La Usurpadora",28],["El Chavo del 8",26],["Rebelde",16],["Betty la Fea",16],["Rosa de Guadalupe",8],["Narcos",6]]},
+ // Vida diaria
+ {c:"😂 Vida diaria",q:"Algo que la gente hace cuando llega tarde",a:[["Dice que había tráfico",40],["Pide perdón",22],["Dice 'ya voy en camino'",20],["Culpa al reloj",10],["Trae regalo",8]]},
+ {c:"😂 Vida diaria",q:"Algo que se pierde siempre en la casa",a:[["Las llaves",34],["El control remoto",26],["El celular",18],["Los calcetines",12],["La cartera",10]]}
 ];
-let idx=-1,order=[],bank=0,strikes=0,turn=0,scores=[0,0],revealed=[],locked=false;
+let sel=new Set(),idx=-1,order=[],bank=0,strikes=0,turn=0,scores=[0,0],revealed=[],locked=false;
 const $=id=>document.getElementById(id);
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function setTurn(t){turn=t;$('t0').classList.toggle('active',t==0);$('t1').classList.toggle('active',t==1)}
@@ -83,12 +118,12 @@ function loadQ(){
   if(idx>=order.length){
     const w=scores[0]==scores[1]?'¡Empate!':'🏆 Gana '+$('n'+(scores[0]>scores[1]?0:1)).value+'!';
     $('q').textContent='Fin del juego';$('board').innerHTML='';msg(w);$('next').textContent='Jugar de nuevo';
-    idx=-1;order=shuffle([...QUESTIONS]);scores=[0,0];render();return;
+    idx=-1;order=pool();scores=[0,0];render();return;
   }
   $('next').textContent='Siguiente pregunta ▶';
   const Q=order[idx];bank=0;strikes=0;locked=false;revealed=[];msg('');
   $('mult').textContent=(idx>=order.length-2)?'(¡x2 en las últimas rondas!)':'';
-  $('q').textContent=Q.q;
+  $('q').innerHTML=`<div class="qcat">${Q.c}</div>${Q.q}`;
   $('board').innerHTML=Q.a.map((a,i)=>`<button class="ans" data-i="${i}"><div class="in">
     <div class="face front">${i+1}</div><div class="face back"><span>${a[0]}</span><span>${a[1]}</span></div></div></button>`).join('');
   document.querySelectorAll('.ans').forEach(b=>b.onclick=()=>reveal(+b.dataset.i));
@@ -119,14 +154,18 @@ $('steal').onclick=()=>{
   endRound(w,strikes>=3?'🎯 ¡Robo exitoso!':'Ronda cerrada.');
 };
 $('swap').onclick=()=>setTurn(1-turn);
-$('next').onclick=()=>{if(idx<0)order=shuffle([...QUESTIONS]),idx=-1;loadQ();setTurn(0)};
+$('next').onclick=()=>{loadQ();setTurn(0)};
 document.addEventListener('keydown',e=>{
   if(e.target.tagName=='INPUT')return;
   const k=e.key.toLowerCase();
   if(k>='1'&&k<='9'){const n=+k-1;if(n<order[idx]?.a.length)reveal(n)}
   else if(k=='x')$('wrong').click();else if(k=='n')$('next').click();
 });
-order=shuffle([...QUESTIONS]);loadQ();
+const CATS=[...new Set(QUESTIONS.map(x=>x.c))];
+function pool(){const p=QUESTIONS.filter(x=>!sel.size||sel.has(x.c));return shuffle([...p]).slice(0,10)}
+function drawCats(){$('cats').innerHTML=`<span class="chip ${sel.size?'':'on'}" data-c="">🎲 Todos</span>`+CATS.map(c=>`<span class="chip ${sel.has(c)?'on':''}" data-c="${c}">${c}</span>`).join('');
+  document.querySelectorAll('.chip').forEach(el=>el.onclick=()=>{const c=el.dataset.c;if(!c)sel.clear();else sel.has(c)?sel.delete(c):sel.add(c);drawCats();scores=[0,0];idx=-1;order=pool();loadQ();setTurn(0)})}
+drawCats();order=pool();loadQ();
 </script>
 </body>
 </html>
