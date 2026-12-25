@@ -2,6 +2,7 @@
 <html lang="es"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Timbre</title>
+<script src="icons.js"></script>
 <style>
  *{box-sizing:border-box}html,body{margin:0;height:100%}
  body{font-family:"Trebuchet MS",system-ui,sans-serif;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;transition:background .15s;background:#333;user-select:none;-webkit-user-select:none}
@@ -21,14 +22,14 @@
  #btn:not([hidden]){animation:pulse 1s infinite}
  body.won #txt{animation:pop .5s}
 </style></head><body>
-<div id="conn">⏳</div>
+<div id="conn"></div>
 <div id="team"></div>
 <button id="btn" hidden>¡PRESIONA!</button>
 <div id="txt">Conectando…</div>
 <script>
 const role=location.pathname.replace('/','');const me=role==='rojo'?1:0;
 document.body.classList.add(role);
-document.getElementById('team').textContent=me?'🔴 Celular 2 · Equipo ROJO':'🔵 Celular 1 · Equipo AZUL';
+document.getElementById('team').innerHTML=me?ico('dot','rojo')+' Celular 2 · Equipo ROJO':ico('dot','azul')+' Celular 1 · Equipo AZUL';
 const btn=document.getElementById('btn'),txt=document.getElementById('txt'),conn=document.getElementById('conn');
 function show(st){
   document.body.classList.remove('won','lost');
@@ -42,7 +43,7 @@ function show(st){
 let AC;function beep(f,t,d){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.25,AC.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+t+d);o.connect(g).connect(AC.destination);o.start(AC.currentTime+t);o.stop(AC.currentTime+t+d+.05)}catch(e){}}
 btn.onclick=()=>{beep(880,0,.12);beep(1320,.1,.3);btn.hidden=true;fetch('/buzz?team='+me,{method:'POST'})};
 let es=new EventSource('/events?role='+role);
-es.onopen=()=>conn.textContent='🟢';es.onerror=()=>conn.textContent='🔴 sin conexión';
+conn.innerHTML=ico('hourglass');es.onopen=()=>conn.innerHTML=ico('dot','ok');es.onerror=()=>conn.innerHTML=ico('dot','rojo')+' sin conexión';
 es.onmessage=e=>{const m=JSON.parse(e.data);
   if(m.type==='state')show(m);
   if(m.type==='buzz')show({winner:m.team})};

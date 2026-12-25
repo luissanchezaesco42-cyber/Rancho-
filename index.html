@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>100 Latinos Ligeros</title>
+<script src="icons.js"></script>
 <style>
   :root{--bg:#1b0f3a;--gold:#ffc83d;--red:#e63946;--teal:#2ec4b6;--card:#2d1b69;--ink:#fff}
   *{box-sizing:border-box}
@@ -71,17 +72,22 @@
   #flash.go{animation:flashbg .5s}
   #snd{position:fixed;top:8px;right:8px;z-index:60;background:#0006;color:#fff;border:0;border-radius:20px;padding:8px 12px;font-size:1.1rem;cursor:pointer}
   @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+  .tn{display:flex;align-items:center;justify-content:center;gap:6px}.tn input{width:70%}
+  .logo{width:1.2em;height:1.2em;color:var(--gold);vertical-align:-.2em}
+  .chip .i,.b .i,.guide .i,#snd .i{margin:0 2px}.strikes .i{width:1em;height:1em}
+  .guide .i{color:inherit}.question .qcat .i{width:1em;height:1em}
+  .strikes span{display:inline-flex}
 </style>
 </head>
 <body>
-<canvas id="fx"></canvas><div id="flash"></div><button id="snd" aria-label="Sonido">🔊</button>
-<h1>💯 100 LATINOS LIGEROS</h1>
+<canvas id="fx"></canvas><div id="flash"></div><button id="snd" aria-label="Sonido"><i data-i="speaker"></i></button>
+<h1><i data-i="logo" class="logo"></i> 100 LATINOS LIGEROS</h1>
 <div class="sub">¡Adivinen las respuestas más populares!</div>
 <div class="panel">
   <div class="net" id="net"></div>
   <div class="scores">
-    <div class="team active" id="t0"><input id="n0" value="🔵 Azul" aria-label="Nombre equipo 1"><div class="pts" id="p0">0</div></div>
-    <div class="team" id="t1"><input id="n1" value="🔴 Rojo" aria-label="Nombre equipo 2"><div class="pts" id="p1">0</div></div>
+    <div class="team active" id="t0"><div class="tn"><i data-i="dot" class="azul"></i><input id="n0" value="Azul" aria-label="Nombre equipo 1"></div><div class="pts" id="p0">0</div></div>
+    <div class="team" id="t1"><div class="tn"><i data-i="dot" class="rojo"></i><input id="n1" value="Rojo" aria-label="Nombre equipo 2"></div><div class="pts" id="p1">0</div></div>
   </div>
   <div class="cats" id="cats"></div>
   <div class="buzz" id="buzz">
@@ -95,67 +101,67 @@
   <div class="strikes" id="strikes"></div>
   <div class="msg" id="msg"></div>
   <div class="btns">
-    <button class="b red" id="wrong">❌ Fallaron</button>
-    <button class="b gold" id="steal">✅ Terminar ronda</button>
-    <button class="b" id="next">Siguiente pregunta ▶</button>
-    <button class="b" id="swap">🔁 Cambiar de equipo</button>
+    <button class="b red" id="wrong"><i data-i="x"></i> Fallaron</button>
+    <button class="b gold" id="steal"><i data-i="check"></i> Terminar ronda</button>
+    <button class="b" id="next">Siguiente pregunta <i data-i="arrow"></i></button>
+    <button class="b" id="swap"><i data-i="swap"></i> Cambiar de equipo</button>
   </div>
   <div class="hint" hidden>Toca una respuesta para revelarla y sumar puntos al banco. Elige temas arriba (puedes combinar varios). 3 errores = el otro equipo puede robar. Atajos: 1-6 revelar, X error, N siguiente.</div>
 </div>
 <script>
 const QUESTIONS=[
  // Superhéroes
- {c:"🦸 Superhéroes",q:"Un superhéroe famoso",a:[["Spider-Man",28],["Batman",26],["Superman",22],["Iron Man",10],["Hulk",8],["Mujer Maravilla",6]]},
- {c:"🦸 Superhéroes",q:"Un superpoder que te gustaría tener",a:[["Volar",34],["Ser invisible",22],["Super fuerza",16],["Leer mentes",14],["Viajar en el tiempo",10],["Súper velocidad",4]]},
- {c:"🦸 Superhéroes",q:"Algo que usa un superhéroe",a:[["Capa",36],["Máscara",32],["Traje especial",16],["Escudo",10],["Martillo / Armas",6]]},
- {c:"🦸 Superhéroes",q:"Un villano famoso",a:[["El Joker",34],["Thanos",24],["Darth Vader",16],["Lex Luthor",12],["Voldemort",8],["Gru",6]]},
+ {c:"Superhéroes",q:"Un superhéroe famoso",a:[["Spider-Man",28],["Batman",26],["Superman",22],["Iron Man",10],["Hulk",8],["Mujer Maravilla",6]]},
+ {c:"Superhéroes",q:"Un superpoder que te gustaría tener",a:[["Volar",34],["Ser invisible",22],["Super fuerza",16],["Leer mentes",14],["Viajar en el tiempo",10],["Súper velocidad",4]]},
+ {c:"Superhéroes",q:"Algo que usa un superhéroe",a:[["Capa",36],["Máscara",32],["Traje especial",16],["Escudo",10],["Martillo / Armas",6]]},
+ {c:"Superhéroes",q:"Un villano famoso",a:[["El Joker",34],["Thanos",24],["Darth Vader",16],["Lex Luthor",12],["Voldemort",8],["Gru",6]]},
  // Marcas
- {c:"🏷️ Marcas",q:"Una marca de refresco o bebida",a:[["Coca-Cola",44],["Pepsi",22],["Fanta",12],["Sprite",10],["Jarritos",8],["Red Bull",4]]},
- {c:"🏷️ Marcas",q:"Una marca de celulares",a:[["iPhone / Apple",38],["Samsung",30],["Xiaomi",12],["Motorola",10],["Huawei",6],["Nokia",4]]},
- {c:"🏷️ Marcas",q:"Una marca de ropa o zapatos",a:[["Nike",34],["Adidas",28],["Levi's",14],["Zara",10],["Puma",8],["Converse",6]]},
- {c:"🏷️ Marcas",q:"Un restaurante de comida rápida",a:[["McDonald's",36],["Burger King",20],["KFC",16],["Pizza Hut",12],["Subway",10],["Taco Bell",6]]},
- {c:"🏷️ Marcas",q:"Una marca de autos",a:[["Toyota",26],["Ford",20],["Chevrolet",18],["Volkswagen",14],["Nissan",12],["Ferrari",10]]},
- {c:"🏷️ Marcas",q:"Una marca de juguetes o juegos",a:[["Lego",32],["Barbie",26],["Nintendo",18],["Hot Wheels",12],["PlayStation",8],["Monopoly",4]]},
+ {c:"Marcas",q:"Una marca de refresco o bebida",a:[["Coca-Cola",44],["Pepsi",22],["Fanta",12],["Sprite",10],["Jarritos",8],["Red Bull",4]]},
+ {c:"Marcas",q:"Una marca de celulares",a:[["iPhone / Apple",38],["Samsung",30],["Xiaomi",12],["Motorola",10],["Huawei",6],["Nokia",4]]},
+ {c:"Marcas",q:"Una marca de ropa o zapatos",a:[["Nike",34],["Adidas",28],["Levi's",14],["Zara",10],["Puma",8],["Converse",6]]},
+ {c:"Marcas",q:"Un restaurante de comida rápida",a:[["McDonald's",36],["Burger King",20],["KFC",16],["Pizza Hut",12],["Subway",10],["Taco Bell",6]]},
+ {c:"Marcas",q:"Una marca de autos",a:[["Toyota",26],["Ford",20],["Chevrolet",18],["Volkswagen",14],["Nissan",12],["Ferrari",10]]},
+ {c:"Marcas",q:"Una marca de juguetes o juegos",a:[["Lego",32],["Barbie",26],["Nintendo",18],["Hot Wheels",12],["PlayStation",8],["Monopoly",4]]},
  // Navidad
- {c:"🎄 Navidad",q:"Algo que se pide en una carta a Santa o a los Reyes",a:[["Juguetes",30],["Ropa",16],["Videojuegos",18],["Celular",16],["Bicicleta",12],["Dinero",8]]},
- {c:"🎄 Navidad",q:"Algo que se cuelga en el árbol de Navidad",a:[["Esferas",40],["Luces",28],["Estrella",14],["Moños / Listones",10],["Bastones de dulce",8]]},
+ {c:"Navidad",q:"Algo que se pide en una carta a Santa o a los Reyes",a:[["Juguetes",30],["Ropa",16],["Videojuegos",18],["Celular",16],["Bicicleta",12],["Dinero",8]]},
+ {c:"Navidad",q:"Algo que se cuelga en el árbol de Navidad",a:[["Esferas",40],["Luces",28],["Estrella",14],["Moños / Listones",10],["Bastones de dulce",8]]},
  // Cultura latina
- {c:"🎉 Cultura",q:"Menciona algo que no puede faltar en una fiesta latina",a:[["Música / Reguetón",34],["Comida",24],["Bebidas / Cerveza",18],["Baile",12],["Piñata / Pastel",8],["Familia",4]]},
- {c:"🎉 Cultura",q:"Algo que dice tu mamá cuando te portas mal",a:[["¡Ya verás cuando llegue tu papá!",36],["Te voy a dar con la chancla",30],["Te llama por tu nombre completo",16],["Ay, Dios mío",10],["Eso no se hace",8]]},
- {c:"🎉 Cultura",q:"Cosas que se hacen en Navidad",a:[["Cenar en familia",30],["Posadas / Misa de gallo",22],["Abrir regalos",20],["Tronar cohetes",14],["Poner el nacimiento",8],["Tomar ponche / ron",6]]},
- {c:"🎉 Cultura",q:"Algo que siempre se guarda en la cocina de la abuela",a:[["Bolsas de plástico",32],["Tuppers de helado",30],["Tortillas / Pan",14],["Frijoles",12],["Santos y velas",8],["Dulces viejos",4]]},
+ {c:"Cultura",q:"Menciona algo que no puede faltar en una fiesta latina",a:[["Música / Reguetón",34],["Comida",24],["Bebidas / Cerveza",18],["Baile",12],["Piñata / Pastel",8],["Familia",4]]},
+ {c:"Cultura",q:"Algo que dice tu mamá cuando te portas mal",a:[["¡Ya verás cuando llegue tu papá!",36],["Te voy a dar con la chancla",30],["Te llama por tu nombre completo",16],["Ay, Dios mío",10],["Eso no se hace",8]]},
+ {c:"Cultura",q:"Cosas que se hacen en Navidad",a:[["Cenar en familia",30],["Posadas / Misa de gallo",22],["Abrir regalos",20],["Tronar cohetes",14],["Poner el nacimiento",8],["Tomar ponche / ron",6]]},
+ {c:"Cultura",q:"Algo que siempre se guarda en la cocina de la abuela",a:[["Bolsas de plástico",32],["Tuppers de helado",30],["Tortillas / Pan",14],["Frijoles",12],["Santos y velas",8],["Dulces viejos",4]]},
  // Comida
- {c:"🌮 Comida",q:"Un platillo típico en una comida familiar",a:[["Tacos",28],["Arroz con frijoles",22],["Pozole / Sancocho",18],["Asado / Carne asada",16],["Tamales",10],["Empanadas",6]]},
- {c:"🌮 Comida",q:"Un ingrediente que lleva casi todo platillo latino",a:[["Chile / Ají",30],["Cebolla",24],["Ajo",20],["Cilantro",14],["Limón",8],["Maíz",4]]},
- {c:"🌮 Comida",q:"Una fruta tropical",a:[["Mango",30],["Piña",22],["Plátano / Banana",20],["Papaya",14],["Coco",9],["Maracuyá",5]]},
+ {c:"Comida",q:"Un platillo típico en una comida familiar",a:[["Tacos",28],["Arroz con frijoles",22],["Pozole / Sancocho",18],["Asado / Carne asada",16],["Tamales",10],["Empanadas",6]]},
+ {c:"Comida",q:"Un ingrediente que lleva casi todo platillo latino",a:[["Chile / Ají",30],["Cebolla",24],["Ajo",20],["Cilantro",14],["Limón",8],["Maíz",4]]},
+ {c:"Comida",q:"Una fruta tropical",a:[["Mango",30],["Piña",22],["Plátano / Banana",20],["Papaya",14],["Coco",9],["Maracuyá",5]]},
  // Música
- {c:"🎵 Música",q:"Un instrumento típico de la música latina",a:[["Guitarra",34],["Trompeta (mariachi)",20],["Acordeón",16],["Tambores / Congas",14],["Maracas",10],["Güiro",6]]},
- {c:"🎵 Música",q:"Un género musical latino",a:[["Reguetón",30],["Salsa",22],["Cumbia",18],["Bachata",14],["Mariachi / Ranchera",10],["Vallenato",6]]},
- {c:"🎵 Música",q:"Un artista latino famoso",a:[["Shakira",26],["Bad Bunny",24],["Luis Miguel",16],["Juan Gabriel",14],["Selena",12],["Celia Cruz",8]]},
- {c:"🎵 Música",q:"Algo que se hace en un karaoke",a:[["Cantar desafinado",34],["Pedir canción de José José",20],["Aplaudir",18],["Beber",16],["Grabar con el celular",12]]},
+ {c:"Música",q:"Un instrumento típico de la música latina",a:[["Guitarra",34],["Trompeta (mariachi)",20],["Acordeón",16],["Tambores / Congas",14],["Maracas",10],["Güiro",6]]},
+ {c:"Música",q:"Un género musical latino",a:[["Reguetón",30],["Salsa",22],["Cumbia",18],["Bachata",14],["Mariachi / Ranchera",10],["Vallenato",6]]},
+ {c:"Música",q:"Un artista latino famoso",a:[["Shakira",26],["Bad Bunny",24],["Luis Miguel",16],["Juan Gabriel",14],["Selena",12],["Celia Cruz",8]]},
+ {c:"Música",q:"Algo que se hace en un karaoke",a:[["Cantar desafinado",34],["Pedir canción de José José",20],["Aplaudir",18],["Beber",16],["Grabar con el celular",12]]},
  // Historia
- {c:"📜 Historia",q:"Un libertador o héroe de la independencia",a:[["Simón Bolívar",34],["Miguel Hidalgo",22],["José de San Martín",18],["Benito Juárez",12],["José Martí",9],["Emiliano Zapata",5]]},
- {c:"📜 Historia",q:"Una civilización antigua de América",a:[["Aztecas / Mexicas",34],["Mayas",30],["Incas",24],["Olmecas",6],["Toltecas",6]]},
- {c:"📜 Historia",q:"Un monumento o sitio histórico famoso",a:[["Machu Picchu",30],["Chichén Itzá",28],["Pirámides de Teotihuacán",18],["Cristo Redentor",14],["Tikal",6],["Cartagena de Indias",4]]},
- {c:"📜 Historia",q:"Un invento o hecho histórico de la humanidad",a:[["La rueda",30],["La imprenta",22],["La electricidad / bombilla",20],["El avión",16],["La pólvora",8],["El teléfono",4]]},
+ {c:"Historia",q:"Un libertador o héroe de la independencia",a:[["Simón Bolívar",34],["Miguel Hidalgo",22],["José de San Martín",18],["Benito Juárez",12],["José Martí",9],["Emiliano Zapata",5]]},
+ {c:"Historia",q:"Una civilización antigua de América",a:[["Aztecas / Mexicas",34],["Mayas",30],["Incas",24],["Olmecas",6],["Toltecas",6]]},
+ {c:"Historia",q:"Un monumento o sitio histórico famoso",a:[["Machu Picchu",30],["Chichén Itzá",28],["Pirámides de Teotihuacán",18],["Cristo Redentor",14],["Tikal",6],["Cartagena de Indias",4]]},
+ {c:"Historia",q:"Un invento o hecho histórico de la humanidad",a:[["La rueda",30],["La imprenta",22],["La electricidad / bombilla",20],["El avión",16],["La pólvora",8],["El teléfono",4]]},
  // Ciencia
- {c:"🔬 Ciencia",q:"Un planeta del sistema solar",a:[["Marte",30],["Tierra",22],["Júpiter",18],["Saturno",14],["Venus",10],["Mercurio",6]]},
- {c:"🔬 Ciencia",q:"Un científico famoso",a:[["Albert Einstein",40],["Isaac Newton",22],["Marie Curie",14],["Stephen Hawking",12],["Galileo",8],["Darwin",4]]},
- {c:"🔬 Ciencia",q:"Un órgano del cuerpo humano",a:[["Corazón",34],["Cerebro",26],["Pulmones",14],["Hígado",12],["Riñones",8],["Estómago",6]]},
- {c:"🔬 Ciencia",q:"Un elemento de la tabla periódica",a:[["Oxígeno",30],["Hidrógeno",22],["Oro",18],["Carbono",14],["Hierro",10],["Helio",6]]},
+ {c:"Ciencia",q:"Un planeta del sistema solar",a:[["Marte",30],["Tierra",22],["Júpiter",18],["Saturno",14],["Venus",10],["Mercurio",6]]},
+ {c:"Ciencia",q:"Un científico famoso",a:[["Albert Einstein",40],["Isaac Newton",22],["Marie Curie",14],["Stephen Hawking",12],["Galileo",8],["Darwin",4]]},
+ {c:"Ciencia",q:"Un órgano del cuerpo humano",a:[["Corazón",34],["Cerebro",26],["Pulmones",14],["Hígado",12],["Riñones",8],["Estómago",6]]},
+ {c:"Ciencia",q:"Un elemento de la tabla periódica",a:[["Oxígeno",30],["Hidrógeno",22],["Oro",18],["Carbono",14],["Hierro",10],["Helio",6]]},
  // Deportes
- {c:"⚽ Deportes",q:"Un deporte que se ve en toda Latinoamérica",a:[["Fútbol",62],["Béisbol",16],["Boxeo",10],["Básquetbol",7],["Lucha libre",5]]},
- {c:"⚽ Deportes",q:"Un jugador de fútbol famoso",a:[["Messi",36],["Maradona",22],["Pelé",16],["Cristiano Ronaldo",14],["Neymar",8],["Chicharito",4]]},
- {c:"⚽ Deportes",q:"Un país campeón del mundo en fútbol",a:[["Brasil",34],["Argentina",30],["Alemania",14],["Francia",10],["Italia",8],["Uruguay",4]]},
+ {c:"Deportes",q:"Un deporte que se ve en toda Latinoamérica",a:[["Fútbol",62],["Béisbol",16],["Boxeo",10],["Básquetbol",7],["Lucha libre",5]]},
+ {c:"Deportes",q:"Un jugador de fútbol famoso",a:[["Messi",36],["Maradona",22],["Pelé",16],["Cristiano Ronaldo",14],["Neymar",8],["Chicharito",4]]},
+ {c:"Deportes",q:"Un país campeón del mundo en fútbol",a:[["Brasil",34],["Argentina",30],["Alemania",14],["Francia",10],["Italia",8],["Uruguay",4]]},
  // Geografía
- {c:"🌎 Geografía",q:"Un país de Latinoamérica",a:[["México",30],["Argentina",20],["Colombia",18],["Brasil",14],["Perú",10],["Chile",8]]},
- {c:"🌎 Geografía",q:"Un río famoso del mundo",a:[["Amazonas",36],["Nilo",26],["Misisipi",12],["Danubio",10],["Río Bravo",10],["Orinoco",6]]},
+ {c:"Geografía",q:"Un país de Latinoamérica",a:[["México",30],["Argentina",20],["Colombia",18],["Brasil",14],["Perú",10],["Chile",8]]},
+ {c:"Geografía",q:"Un río famoso del mundo",a:[["Amazonas",36],["Nilo",26],["Misisipi",12],["Danubio",10],["Río Bravo",10],["Orinoco",6]]},
  // Cine y TV
- {c:"🎬 Cine y TV",q:"Una película animada que todos han visto",a:[["Coco",30],["El Rey León",26],["Toy Story",18],["Shrek",14],["Frozen",8],["Encanto",4]]},
- {c:"🎬 Cine y TV",q:"Una telenovela o serie latina famosa",a:[["La Usurpadora",28],["El Chavo del 8",26],["Rebelde",16],["Betty la Fea",16],["Rosa de Guadalupe",8],["Narcos",6]]},
+ {c:"Cine y TV",q:"Una película animada que todos han visto",a:[["Coco",30],["El Rey León",26],["Toy Story",18],["Shrek",14],["Frozen",8],["Encanto",4]]},
+ {c:"Cine y TV",q:"Una telenovela o serie latina famosa",a:[["La Usurpadora",28],["El Chavo del 8",26],["Rebelde",16],["Betty la Fea",16],["Rosa de Guadalupe",8],["Narcos",6]]},
  // Vida diaria
- {c:"😂 Vida diaria",q:"Algo que la gente hace cuando llega tarde",a:[["Dice que había tráfico",40],["Pide perdón",22],["Dice 'ya voy en camino'",20],["Culpa al reloj",10],["Trae regalo",8]]},
- {c:"😂 Vida diaria",q:"Algo que se pierde siempre en la casa",a:[["Las llaves",34],["El control remoto",26],["El celular",18],["Los calcetines",12],["La cartera",10]]}
+ {c:"Vida diaria",q:"Algo que la gente hace cuando llega tarde",a:[["Dice que había tráfico",40],["Pide perdón",22],["Dice 'ya voy en camino'",20],["Culpa al reloj",10],["Trae regalo",8]]},
+ {c:"Vida diaria",q:"Algo que se pierde siempre en la casa",a:[["Las llaves",34],["El control remoto",26],["El celular",18],["Los calcetines",12],["La cartera",10]]}
 ];
 
 const $=id=>document.getElementById(id);
@@ -183,38 +189,38 @@ function confetti(n=140){const cols=['#ffc83d','#e63946','#2563eb','#2ec4b6','#f
 function loopFx(){cx.clearRect(0,0,cv.width,cv.height);parts=parts.filter(p=>p.life-->0&&p.y<cv.height+20);
   parts.forEach(p=>{p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.fillStyle=p.c;cx.fillRect(-p.w/2,-p.h/2,p.w,p.h);cx.restore()});
   raf=parts.length?requestAnimationFrame(loopFx):0}
-$('snd').onclick=()=>{muted=!muted;$('snd').textContent=muted?'🔇':'🔊';ac()};
+$('snd').onclick=()=>{muted=!muted;$('snd').innerHTML=ico(muted?'speakeroff':'speaker');ac()};
 document.addEventListener('pointerdown',()=>ac(),{once:true});
 let buzzed=false,sel=new Set(),idx=-1,order=[],bank=0,strikes=0,turn=0,scores=[0,0],revealed=[],locked=false;
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function setTurn(t){turn=t;render();$('t0').classList.toggle('active',t==0);$('t1').classList.toggle('active',t==1)}
 function guide(){
   const n=$('n'+turn).value;let t;
-  if(!buzzed&&!locked)t='🔔 ¡Primero en presionar su botón responde! Lean la pregunta y... ¡ya!';
+  if(!buzzed&&!locked)t=ico('bell')+' ¡Primero en presionar su botón responde! Lean la pregunta y... ¡ya!';
   else if(locked)t='Ronda terminada. Toca «Siguiente pregunta».';
   else if(strikes>=3)t='3 fallos. Ahora responde el otro equipo: si aciertan, toca «Terminar ronda» y se llevan los puntos.';
-  else t=`👉 LE TOCA A ${n.toUpperCase()}. Digan una respuesta en voz alta. Si está en el tablero, tóquenla. Si no, toquen «Fallaron».`;
-  $('guide').textContent=t;$('guide').className='guide'+(buzzed&&!locked?' t'+turn:'')}
+  else t=`${ico('arrow')} LE TOCA A ${esc(n).toUpperCase()}. Digan una respuesta en voz alta. Si está en el tablero, tóquenla. Si no, toquen «Fallaron».`;
+  $('guide').innerHTML=t;$('guide').className='guide'+(buzzed&&!locked?' t'+turn:'')}
 function pushSync(){if(!ONLINE)return;
   let d;if(idx<0||!order[idx])d={over:true,scores};
   else{const Q=order[idx];d={over:false,cat:Q.c,q:Q.q,a:Q.a,revealed,strikes,turn,locked,buzzed,bank,scores,names:[$('n0').value,$('n1').value]}}
   fetch('/sync',{method:'POST',body:JSON.stringify(d)}).catch(()=>{})}
 function render(){guide();pushSync();
   $('p0').textContent=scores[0];$('p1').textContent=scores[1];$('bank').textContent=bank;
-  $('strikes').innerHTML=[0,1,2].map(i=>`<span class="${i<strikes?'on':''}">✖</span>`).join('');
+  $('strikes').innerHTML=[0,1,2].map(i=>`<span class="${i<strikes?'on':''}">${ico('x')}</span>`).join('');
 }
-function msg(t){$('msg').textContent=t}
+function msg(t){$('msg').innerHTML=t}
 function loadQ(){
   idx++;
   if(idx>=order.length){
-    const w=scores[0]==scores[1]?'¡Empate!':'🏆 Gana '+$('n'+(scores[0]>scores[1]?0:1)).value+'!';
+    const w=scores[0]==scores[1]?'¡Empate!':ico('trophy')+' Gana '+esc($('n'+(scores[0]>scores[1]?0:1)).value)+'!';
     $('q').textContent='Fin del juego';$('board').innerHTML='';msg(w);$('next').textContent='Jugar de nuevo';
     idx=-1;order=pool();scores=[0,0];render();return;
   }
-  $('next').textContent='Siguiente pregunta ▶';
+  $('next').innerHTML='Siguiente pregunta '+ico('arrow');
   const Q=order[idx];bank=0;strikes=0;locked=false;buzzed=false;revealed=[];msg('');$('buzz').hidden=false;post('/open');$('bzn0').textContent=$('n0').value;$('bzn1').textContent=$('n1').value;
   $('mult').textContent=(idx>=order.length-2)?'(¡x2 en las últimas rondas!)':'';
-  $('q').innerHTML=`<div class="qcat">${Q.c}</div>${Q.q}`;
+  $('q').innerHTML=`<div class="qcat">${ico(ICO_CAT[Q.c])} ${Q.c}</div>${Q.q}`;
   $('board').innerHTML=Q.a.map((a,i)=>`<button class="ans" data-i="${i}"><div class="in">
     <div class="face front">${i+1}</div><div class="face back"><span>${a[0]}</span><span>${a[1]}</span></div></div></button>`).join('');
   document.querySelectorAll('.ans').forEach(b=>b.onclick=()=>reveal(+b.dataset.i));
@@ -231,7 +237,7 @@ function reveal(i){
 function endRound(team,text){
   locked=true;post('/close');scores[team]+=bank;SND.win();confetti();anim($('p'+team),'bump');
   document.querySelectorAll('.ans').forEach(b=>b.classList.add('open'));
-  msg(`${text} ${$('n'+team).value} se lleva ${bank} pts`);bank=0;render();
+  msg(`${text} ${esc($('n'+team).value)} se lleva ${bank} pts`);bank=0;render();
 }
 $('wrong').onclick=()=>{ if(!buzzed||strikes>=3)return;
   if(locked)return;
@@ -242,12 +248,12 @@ $('steal').onclick=()=>{
   if(locked||!buzzed)return;
   // el equipo con turno cierra la ronda; si hubo 3 errores, el que roba es el otro
   const w=strikes>=3?1-turn:turn;
-  endRound(w,strikes>=3?'🎯 ¡Se los robaron!':'Ronda terminada.');
+  endRound(w,strikes>=3?ico('target')+' ¡Se los robaron!':'Ronda terminada.');
 };
 const ONLINE=location.protocol.startsWith('http');
 const post=u=>ONLINE&&fetch(u,{method:'POST'}).catch(()=>{});
 function pressed(t){ONLINE?post('/buzz?team='+t):buzz(t)}
-function buzz(t){if(buzzed||locked||idx<0)return;buzzed=true;SND.buzz();flash(t?'#dc2626':'#2563eb');document.body.classList.remove('flash0','flash1');document.body.classList.add('flash'+t);setTimeout(()=>document.body.classList.remove('flash'+t),1500);$('buzz').hidden=true;setTurn(t);msg('🔔 ¡'+$('n'+t).value+' respondió primero!')}
+function buzz(t){if(buzzed||locked||idx<0)return;buzzed=true;SND.buzz();flash(t?'#dc2626':'#2563eb');document.body.classList.remove('flash0','flash1');document.body.classList.add('flash'+t);setTimeout(()=>document.body.classList.remove('flash'+t),1500);$('buzz').hidden=true;setTurn(t);msg(ico('bell')+' ¡'+esc($('n'+t).value)+' respondió primero!')}
 $('bz0').onclick=()=>pressed(0);$('bz1').onclick=()=>pressed(1);
 $('swap').onclick=()=>{setTurn(1-turn);render()};
 $('next').onclick=()=>{loadQ();setTurn(0)};
@@ -260,11 +266,12 @@ document.addEventListener('keydown',e=>{
 });
 const CATS=[...new Set(QUESTIONS.map(x=>x.c))];
 function pool(){const p=QUESTIONS.filter(x=>!sel.size||sel.has(x.c));return shuffle([...p]).slice(0,8)}
-function drawCats(){$('cats').innerHTML=`<span class="chip ${sel.size?'':'on'}" data-c="">🎲 Todos</span>`+CATS.map(c=>`<span class="chip ${sel.has(c)?'on':''}" data-c="${c}">${c}</span>`).join('');
+function drawCats(){$('cats').innerHTML=`<span class="chip ${sel.size?'':'on'}" data-c="">${ico('dice')} Todos</span>`+CATS.map(c=>`<span class="chip ${sel.has(c)?'on':''}" data-c="${c}">${ico(ICO_CAT[c])} ${c}</span>`).join('');
   document.querySelectorAll('.chip').forEach(el=>el.onclick=()=>{const c=el.dataset.c;if(!c)sel.clear();else sel.has(c)?sel.delete(c):sel.add(c);drawCats();scores=[0,0];idx=-1;order=pool();loadQ();setTurn(0)})}
 window._pr={};
 function showNet(){const u=window._url||'',p=window._pr||{};
-  $('net').innerHTML=`🔵 Celular 1: ${p.azul?'🟢 conectado':'⚪ abre <b>'+u+'/azul</b>'}<br>🔴 Celular 2: ${p.rojo?'🟢 conectado':'⚪ abre <b>'+u+'/rojo</b>'}<br>🎤 Celular 3 (presentador): ${p.presentador?'🟢 conectado':'⚪ abre <b>'+u+'/presentador</b>'}`}
+  $('net').innerHTML=(function(){const row=(c,n,ok,path,ic)=>`${ico(ic,c)} ${n}: ${ico('dot',ok?'ok':'off')} ${ok?'conectado':'abre <b>'+u+path+'</b>'}`;
+  return [row('azul','Celular 1',p.azul,'/azul','dot'),row('rojo','Celular 2',p.rojo,'/rojo','dot'),row('','Celular 3 (presentador)',p.presentador,'/presentador','mic')].join('<br>')})()}
 if(ONLINE){
   fetch('/info').then(r=>r.json()).then(i=>{const ip=i.ips[0]||location.hostname;window._ip=ip;
     window._url=`http://${ip}:${i.port}`;showNet()}).catch(()=>{});
@@ -274,7 +281,7 @@ if(ONLINE){
     if(m.type==='cmd'){if(m.c==='reveal')reveal(m.i);else if(m.c==='wrong')$('wrong').click();else if(m.c==='end')$('steal').click();else if(m.c==='next')$('next').click()}
     if(m.type==='presence'){window._pr=m;showNet()}}
 }else $('net').textContent='Modo una sola pantalla. Para usar 2 celulares: corre «node server.js».';
-drawCats();order=pool();loadQ();
+drawCats();order=pool();loadQ();hydrate();
 </script>
 </body>
 </html>

@@ -2,6 +2,7 @@
 <html lang="es"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Presentador</title>
+<script src="icons.js"></script>
 <style>
  *{box-sizing:border-box}body{margin:0;font-family:"Trebuchet MS",system-ui,sans-serif;background:#1b0f3a;color:#fff;padding:12px;min-height:100vh}
  h1{font-size:1.1rem;margin:0 0 6px;color:#ffc83d;text-align:center}
@@ -11,41 +12,42 @@
  #q{background:#ffc83d;color:#2a1700;border-radius:12px;padding:12px;font-weight:bold;font-size:1.15rem;text-align:center}
  #ans{display:grid;gap:8px;margin:10px 0}
  .a{display:flex;justify-content:space-between;align-items:center;border:0;border-radius:10px;padding:14px;font:inherit;font-size:1.15rem;font-weight:bold;background:#3b2a8a;color:#fff;text-align:left}
- .a.done{background:#166534;opacity:.85}.a.done::after{content:"✔ ya revelada";font-size:.8rem;font-weight:normal}
+ .a.done{background:#166534;opacity:.85}.a.done::after{content:"ya revelada";font-size:.8rem;font-weight:normal}
  .a span:last-child{opacity:.8}
  .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
  .b{border:0;border-radius:12px;padding:16px;font:inherit;font-size:1.05rem;font-weight:bold;color:#fff;background:#0f766e}
  .b.x{background:#b91c1c}.b.g{background:#a16207}.b.w{grid-column:1/3}
  #sc{text-align:center;font-size:.95rem;color:#e6e0ff}
 </style></head><body>
-<h1>🎤 PRESENTADOR (no enseñes este celular)</h1>
-<div id="sec">🔒 Aquí se ven las respuestas. Los jugadores no deben mirar.</div>
+<h1><i data-i="mic"></i> PRESENTADOR (no enseñes este celular)</h1>
+<div id="sec"><i data-i="lock"></i> Aquí se ven las respuestas. Los jugadores no deben mirar.</div>
 <div id="sc"></div><div id="turn">Conectando…</div>
 <div id="q"></div><div id="ans"></div>
 <div class="row">
- <button class="b x" data-c="wrong">❌ Fallaron</button>
- <button class="b g" data-c="end">✅ Terminar ronda</button>
- <button class="b w" data-c="next">▶ Siguiente pregunta</button>
+ <button class="b x" data-c="wrong"><i data-i="x"></i> Fallaron</button>
+ <button class="b g" data-c="end"><i data-i="check"></i> Terminar ronda</button>
+ <button class="b w" data-c="next">Siguiente pregunta <i data-i="arrow"></i></button>
 </div>
 <script>
+document.addEventListener('DOMContentLoaded',()=>{});
 const $=id=>document.getElementById(id);
 function cmd(c,i){fetch('/cmd?c='+c+'&i='+(i||0),{method:'POST'});navigator.vibrate&&navigator.vibrate(30)}
 document.querySelectorAll('.b').forEach(b=>b.onclick=()=>cmd(b.dataset.c));
 function draw(d){
  if(!d){return}
  if(d.over){$('q').textContent='Fin del juego';$('ans').innerHTML='';$('turn').className='';$('turn').textContent='Pulsa «Siguiente pregunta» para jugar de nuevo';return}
- $('sc').textContent=d.names[0]+': '+d.scores[0]+'  ·  '+d.names[1]+': '+d.scores[1]+'  ·  En juego: '+d.bank;
- $('q').innerHTML='<small>'+d.cat+'</small><br>'+d.q;
+ $('sc').innerHTML=esc(d.names[0])+': '+d.scores[0]+' &nbsp;·&nbsp; '+esc(d.names[1])+': '+d.scores[1]+' &nbsp;·&nbsp; En juego: '+d.bank;
+ $('q').innerHTML='<small>'+ico(ICO_CAT[d.cat])+' '+d.cat+'</small><br>'+d.q;
  $('ans').innerHTML=d.a.map((a,i)=>'<button class="a'+(d.revealed.includes(i)?' done':'')+'" data-i="'+i+'"><span>'+(i+1)+'. '+a[0]+'</span><span>'+a[1]+'</span></button>').join('');
  document.querySelectorAll('.a').forEach(b=>b.onclick=()=>{if(!d.buzzed||d.locked)return;cmd('reveal',b.dataset.i)});
  let t,c='';
  if(d.locked){t='Ronda terminada. Toca «Siguiente pregunta».'}
- else if(!d.buzzed){t='⏳ Esperando que un equipo presione su timbre…'}
+ else if(!d.buzzed){t=ico('hourglass')+' Esperando que un equipo presione su timbre…'}
  else if(d.strikes>=3){t='3 fallos. Responde el otro equipo; si aciertan, toca «Terminar ronda».';c='t'+(1-d.turn)}
- else{t='Le toca a '+d.names[d.turn]+'. Escucha su respuesta y toca la casilla correcta (o «Fallaron»).  Fallos: '+d.strikes+'/3';c='t'+d.turn}
- $('turn').className=c;$('turn').textContent=t;
+ else{t='Le toca a '+esc(d.names[d.turn])+'. Escucha su respuesta y toca la casilla correcta (o «Fallaron»).  Fallos: '+d.strikes+'/3';c='t'+d.turn}
+ $('turn').className=c;$('turn').innerHTML=t;
 }
 const es=new EventSource('/events?role=presentador');
 es.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='sync')draw(m.data)};
-es.onerror=()=>{$('turn').textContent='🔴 Sin conexión con el servidor'};
+es.onerror=()=>{$('turn').innerHTML=ico('dot','rojo')+' Sin conexión con el servidor'};
 </script></body></html>
