@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>100 Latinos Ligeros</title>
+<style>
+  :root{--bg:#1b0f3a;--gold:#ffc83d;--red:#e63946;--teal:#2ec4b6;--card:#2d1b69;--ink:#fff}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;font-family:"Trebuchet MS",system-ui,sans-serif;color:var(--ink);
+    background:radial-gradient(circle at 50% 0,#4a2a9a,var(--bg) 60%);display:flex;flex-direction:column;align-items:center;padding:16px}
+  h1{margin:4px 0;font-size:clamp(1.8rem,5vw,3rem);color:var(--gold);text-shadow:0 3px 0 #a56a00,0 0 20px #ffc83d66;letter-spacing:2px;text-align:center}
+  .sub{opacity:.8;margin-bottom:12px;text-align:center}
+  .panel{width:100%;max-width:760px}
+  .scores{display:flex;gap:12px;margin:8px 0}
+  .team{flex:1;background:var(--card);border:3px solid transparent;border-radius:14px;padding:10px;text-align:center;transition:.2s}
+  .team.active{border-color:var(--gold);box-shadow:0 0 18px #ffc83d88}
+  .team input{background:none;border:0;border-bottom:1px dashed #fff6;color:#fff;text-align:center;font-size:1rem;width:90%}
+  .team .pts{font-size:2.2rem;font-weight:bold;color:var(--gold)}
+  .bank{text-align:center;font-size:1.1rem;margin:6px 0}
+  .bank b{color:var(--teal);font-size:1.6rem}
+  .question{background:var(--gold);color:#2a1700;border-radius:14px;padding:14px;text-align:center;font-size:1.3rem;font-weight:bold;margin:8px 0}
+  .board{display:grid;gap:8px;margin:10px 0}
+  .ans{height:54px;perspective:600px;cursor:pointer;border:0;background:none;padding:0;color:inherit;font:inherit}
+  .ans .in{position:relative;width:100%;height:100%;transition:transform .5s;transform-style:preserve-3d}
+  .ans.open .in{transform:rotateX(180deg)}
+  .face{position:absolute;inset:0;border-radius:10px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;backface-visibility:hidden;font-size:1.2rem;font-weight:bold}
+  .front{background:linear-gradient(#3b82f6,#1d4ed8);justify-content:center;font-size:1.6rem}
+  .back{background:linear-gradient(#ffd966,#f0a500);color:#2a1700;transform:rotateX(180deg)}
+  .strikes{text-align:center;font-size:2.4rem;height:50px;letter-spacing:8px}
+  .strikes span{color:#555}.strikes span.on{color:var(--red);text-shadow:0 0 12px var(--red)}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
+  button.b{background:var(--teal);color:#032b27;border:0;border-radius:10px;padding:12px 18px;font-size:1rem;font-weight:bold;cursor:pointer}
+  button.b.red{background:var(--red);color:#fff}
+  button.b.gold{background:var(--gold);color:#2a1700}
+  button.b:disabled{opacity:.4;cursor:not-allowed}
+  .msg{text-align:center;min-height:1.6em;font-weight:bold;color:var(--gold)}
+  .hint{font-size:.85rem;opacity:.7;text-align:center}
+</style>
+</head>
+<body>
+<h1>💯 100 LATINOS LIGEROS</h1>
+<div class="sub">Dijeron… ¡y aquí están las respuestas más populares!</div>
+<div class="panel">
+  <div class="scores">
+    <div class="team active" id="t0"><input id="n0" value="Equipo Rancho" aria-label="Nombre equipo 1"><div class="pts" id="p0">0</div></div>
+    <div class="team" id="t1"><input id="n1" value="Equipo Fiesta" aria-label="Nombre equipo 2"><div class="pts" id="p1">0</div></div>
+  </div>
+  <div class="bank">En juego: <b id="bank">0</b> pts <span id="mult"></span></div>
+  <div class="question" id="q"></div>
+  <div class="board" id="board"></div>
+  <div class="strikes" id="strikes"></div>
+  <div class="msg" id="msg"></div>
+  <div class="btns">
+    <button class="b red" id="wrong">❌ Respuesta incorrecta</button>
+    <button class="b gold" id="steal">🎯 Robar / Cerrar ronda</button>
+    <button class="b" id="next">Siguiente pregunta ▶</button>
+    <button class="b" id="swap">🔁 Cambiar turno</button>
+  </div>
+  <div class="hint">Toca una respuesta para revelarla y sumar puntos al banco. 3 errores = el otro equipo puede robar. Atajos: 1-6 revelar, X error, N siguiente.</div>
+</div>
+<script>
+const QUESTIONS=[
+ {q:"Menciona algo que no puede faltar en una fiesta latina",a:[["Música / Reguetón",34],["Comida",24],["Bebidas / Cerveza",18],["Baile",12],["Piñata / Pastel",8],["Familia",4]]},
+ {q:"Algo que dice tu mamá cuando te portas mal",a:[["¡Ya verás cuando llegue tu papá!",36],["Te voy a dar con la chancla",30],["Con nombre completo",16],["Ay, Dios mío",10],["Eso no se hace",8]]},
+ {q:"Un platillo típico en una comida familiar",a:[["Tacos",28],["Arroz con frijoles",22],["Pozole / Sancocho",18],["Asado / Carne asada",16],["Tamales",10],["Empanadas",6]]},
+ {q:"Algo que la gente hace cuando llega tarde",a:[["Dice que había tráfico",40],["Pide perdón",22],["Dice 'ya voy en camino'",20],["Culpa al reloj",10],["Trae regalo",8]]},
+ {q:"Un deporte que se ve en toda Latinoamérica",a:[["Fútbol",62],["Béisbol",16],["Boxeo",10],["Básquetbol",7],["Lucha libre",5]]},
+ {q:"Cosas que se hacen en Navidad",a:[["Cenar en familia",30],["Posadas / Misa de gallo",22],["Abrir regalos",20],["Tronar cohetes",14],["Poner el nacimiento",8],["Tomar ponche / ron",6]]},
+ {q:"Algo que siempre se guarda en la cocina de la abuela",a:[["Bolsas de plástico",32],["Tuppers de helado",30],["Tortillas / Pan",14],["Frijoles",12],["Santos y velas",8],["Dulces viejos",4]]}
+];
+let idx=-1,order=[],bank=0,strikes=0,turn=0,scores=[0,0],revealed=[],locked=false;
+const $=id=>document.getElementById(id);
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function setTurn(t){turn=t;$('t0').classList.toggle('active',t==0);$('t1').classList.toggle('active',t==1)}
+function render(){
+  $('p0').textContent=scores[0];$('p1').textContent=scores[1];$('bank').textContent=bank;
+  $('strikes').innerHTML=[0,1,2].map(i=>`<span class="${i<strikes?'on':''}">✖</span>`).join('');
+}
+function msg(t){$('msg').textContent=t}
+function loadQ(){
+  idx++;
+  if(idx>=order.length){
+    const w=scores[0]==scores[1]?'¡Empate!':'🏆 Gana '+$('n'+(scores[0]>scores[1]?0:1)).value+'!';
+    $('q').textContent='Fin del juego';$('board').innerHTML='';msg(w);$('next').textContent='Jugar de nuevo';
+    idx=-1;order=shuffle([...QUESTIONS]);scores=[0,0];render();return;
+  }
+  $('next').textContent='Siguiente pregunta ▶';
+  const Q=order[idx];bank=0;strikes=0;locked=false;revealed=[];msg('');
+  $('mult').textContent=(idx>=order.length-2)?'(¡x2 en las últimas rondas!)':'';
+  $('q').textContent=Q.q;
+  $('board').innerHTML=Q.a.map((a,i)=>`<button class="ans" data-i="${i}"><div class="in">
+    <div class="face front">${i+1}</div><div class="face back"><span>${a[0]}</span><span>${a[1]}</span></div></div></button>`).join('');
+  document.querySelectorAll('.ans').forEach(b=>b.onclick=()=>reveal(+b.dataset.i));
+  render();
+}
+function mult(){return idx>=order.length-2?2:1}
+function reveal(i){
+  if(locked||revealed.includes(i))return;
+  revealed.push(i);
+  document.querySelectorAll('.ans')[i].classList.add('open');
+  bank+=order[idx].a[i][1]*mult();render();
+  if(revealed.length==order[idx].a.length)endRound(turn,'¡Tablero completo!');
+}
+function endRound(team,text){
+  locked=true;scores[team]+=bank;
+  document.querySelectorAll('.ans').forEach(b=>b.classList.add('open'));
+  msg(`${text} ${$('n'+team).value} se lleva ${bank} pts`);bank=0;render();
+}
+$('wrong').onclick=()=>{
+  if(locked)return;
+  strikes++;render();
+  if(strikes>=3){msg('¡Tres errores! El otro equipo puede robar. Pulsa "Robar" si aciertan, o cambia turno.');}
+};
+$('steal').onclick=()=>{
+  if(locked)return;
+  // el equipo con turno cierra la ronda; si hubo 3 errores, el que roba es el otro
+  const w=strikes>=3?1-turn:turn;
+  endRound(w,strikes>=3?'🎯 ¡Robo exitoso!':'Ronda cerrada.');
+};
+$('swap').onclick=()=>setTurn(1-turn);
+$('next').onclick=()=>{if(idx<0)order=shuffle([...QUESTIONS]),idx=-1;loadQ();setTurn(0)};
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName=='INPUT')return;
+  const k=e.key.toLowerCase();
+  if(k>='1'&&k<='9'){const n=+k-1;if(n<order[idx]?.a.length)reveal(n)}
+  else if(k=='x')$('wrong').click();else if(k=='n')$('next').click();
+});
+order=shuffle([...QUESTIONS]);loadQ();
+</script>
+</body>
+</html>
