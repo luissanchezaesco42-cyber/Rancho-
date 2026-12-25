@@ -195,7 +195,11 @@ function guide(){
   else if(strikes>=3)t='3 fallos. Ahora responde el otro equipo: si aciertan, toca «Terminar ronda» y se llevan los puntos.';
   else t=`👉 LE TOCA A ${n.toUpperCase()}. Digan una respuesta en voz alta. Si está en el tablero, tóquenla. Si no, toquen «Fallaron».`;
   $('guide').textContent=t;$('guide').className='guide'+(buzzed&&!locked?' t'+turn:'')}
-function render(){guide();
+function pushSync(){if(!ONLINE)return;
+  let d;if(idx<0||!order[idx])d={over:true,scores};
+  else{const Q=order[idx];d={over:false,cat:Q.c,q:Q.q,a:Q.a,revealed,strikes,turn,locked,buzzed,bank,scores,names:[$('n0').value,$('n1').value]}}
+  fetch('/sync',{method:'POST',body:JSON.stringify(d)}).catch(()=>{})}
+function render(){guide();pushSync();
   $('p0').textContent=scores[0];$('p1').textContent=scores[1];$('bank').textContent=bank;
   $('strikes').innerHTML=[0,1,2].map(i=>`<span class="${i<strikes?'on':''}">✖</span>`).join('');
 }
@@ -260,13 +264,14 @@ function drawCats(){$('cats').innerHTML=`<span class="chip ${sel.size?'':'on'}" 
   document.querySelectorAll('.chip').forEach(el=>el.onclick=()=>{const c=el.dataset.c;if(!c)sel.clear();else sel.has(c)?sel.delete(c):sel.add(c);drawCats();scores=[0,0];idx=-1;order=pool();loadQ();setTurn(0)})}
 window._pr={};
 function showNet(){const u=window._url||'',p=window._pr||{};
-  $('net').innerHTML=`🔵 Celular 1: ${p.azul?'🟢 conectado':'⚪ abre <b>'+u+'/azul</b>'}<br>🔴 Celular 2: ${p.rojo?'🟢 conectado':'⚪ abre <b>'+u+'/rojo</b>'}`}
+  $('net').innerHTML=`🔵 Celular 1: ${p.azul?'🟢 conectado':'⚪ abre <b>'+u+'/azul</b>'}<br>🔴 Celular 2: ${p.rojo?'🟢 conectado':'⚪ abre <b>'+u+'/rojo</b>'}<br>🎤 Celular 3 (presentador): ${p.presentador?'🟢 conectado':'⚪ abre <b>'+u+'/presentador</b>'}`}
 if(ONLINE){
   fetch('/info').then(r=>r.json()).then(i=>{const ip=i.ips[0]||location.hostname;window._ip=ip;
     window._url=`http://${ip}:${i.port}`;showNet()}).catch(()=>{});
   const es=new EventSource('/events?role=host');
   es.onmessage=e=>{const m=JSON.parse(e.data);
     if(m.type==='buzz')buzz(m.team);
+    if(m.type==='cmd'){if(m.c==='reveal')reveal(m.i);else if(m.c==='wrong')$('wrong').click();else if(m.c==='end')$('steal').click();else if(m.c==='next')$('next').click()}
     if(m.type==='presence'){window._pr=m;showNet()}}
 }else $('net').textContent='Modo una sola pantalla. Para usar 2 celulares: corre «node server.js».';
 drawCats();order=pool();loadQ();
