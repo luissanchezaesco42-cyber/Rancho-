@@ -1,12 +1,29 @@
-# 100 Latinos Ligeros
+# 💯 100 Latinos Ligeros
 
-Juego de encuestas en español para jugar en familia.
+Juego de encuestas en español para jugar en familia, con un celular de timbre por equipo.
 
-## Una sola pantalla
-Abre `index.html` en el navegador. Cada equipo usa su botón (teclas A y L).
+## Antes de jugar (una sola vez)
+1. Instala **Node.js** (botón LTS): https://nodejs.org
+2. Descarga esta carpeta en tu portátil (botón verde *Code → Download ZIP* en GitHub, o `git clone`) y descomprímela.
 
-## Con 2 celulares (recomendado)
-1. En una laptop con Node.js: `node server.js`
-2. Abre en la laptop/TV: `http://localhost:3000`
-3. Celular 1 (equipo AZUL) abre la dirección `/azul` que sale en pantalla; celular 2 (equipo ROJO) abre `/rojo`. Todos en el mismo wifi.
-4. El primero que presiona su botón gana el turno y su celular se pone de su color.
+## Para jugar
+1. Conecta el portátil y los 2 celulares **al mismo wifi**.
+2. Abre el lanzador:
+   - **Windows:** doble clic en `INICIAR-WINDOWS.bat`
+   - **Mac / Linux:** doble clic en `INICIAR-MAC-LINUX.command`
+   - (o en una terminal: `node server.js`)
+3. Se abre el juego en el portátil. Arriba verás las direcciones para los celulares, por ejemplo:
+   - 🔵 **Celular 1 (equipo azul):** `http://192.168.1.20:3000/azul`
+   - 🔴 **Celular 2 (equipo rojo):** `http://192.168.1.20:3000/rojo`
+4. Escribe esas direcciones en el navegador de cada celular. Cuando se conecten, el portátil muestra 🟢.
+5. En cada pregunta, el primero que presione su botón gana el turno: su celular se pone de su color y el portátil muestra de quién es el turno.
+
+Conviene conectar el portátil a la TV para que todos vean el tablero.
+
+## Si algo falla
+- **El celular no abre la dirección:** revisa que esté en el mismo wifi (no datos móviles). Si el wifi tiene "aislamiento de clientes" (redes de invitados), usa otra red o el hotspot del celular.
+- **Windows pregunta por el Firewall:** pulsa **Permitir acceso** (redes privadas).
+- **Puerto ocupado:** `PORT=3001 node server.js` (en Windows: `set PORT=3001 && node server.js`).
+- **Sin celulares:** abre `index.html` directo; cada equipo usa las teclas **A** y **L**.
+
+Para detener el servidor, cierra la ventana o pulsa Ctrl+C.

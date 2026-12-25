@@ -1,0 +1,8 @@
+{
+  "name": "100-latinos-ligeros",
+  "version": "1.0.0",
+  "description": "Juego de encuestas en familia con timbre en dos celulares",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=16" },
+  "license": "MIT"
+}

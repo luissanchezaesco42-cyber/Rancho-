@@ -29,6 +29,7 @@
   body.flash0{background:#2563eb!important}body.flash1{background:#dc2626!important}
   .net{text-align:center;font-size:.95rem;margin:4px 0;color:#e6e0ff}
   .buzz[hidden]{display:none}
+  .guide.t0{background:#2563eb;color:#fff}.guide.t1{background:#dc2626;color:#fff}
   .guide{background:#fff;color:#2a1700;border-radius:12px;padding:10px 14px;text-align:center;font-size:1.15rem;font-weight:bold;margin:8px 0}
   .ans{height:64px}
   .face{font-size:1.4rem}
@@ -146,8 +147,8 @@ function guide(){
   if(!buzzed&&!locked)t='🔔 ¡Primero en presionar su botón responde! Lean la pregunta y... ¡ya!';
   else if(locked)t='Ronda terminada. Toca «Siguiente pregunta».';
   else if(strikes>=3)t='3 fallos. Ahora responde el otro equipo: si aciertan, toca «Terminar ronda» y se llevan los puntos.';
-  else t=`Turno de ${n}. Digan una respuesta en voz alta. Si está en el tablero, tóquenla. Si no, toquen «Fallaron».`;
-  $('guide').textContent=t}
+  else t=`👉 LE TOCA A ${n.toUpperCase()}. Digan una respuesta en voz alta. Si está en el tablero, tóquenla. Si no, toquen «Fallaron».`;
+  $('guide').textContent=t;$('guide').className='guide'+(buzzed&&!locked?' t'+turn:'')}
 function render(){guide();
   $('p0').textContent=scores[0];$('p1').textContent=scores[1];$('bank').textContent=bank;
   $('strikes').innerHTML=[0,1,2].map(i=>`<span class="${i<strikes?'on':''}">✖</span>`).join('');
