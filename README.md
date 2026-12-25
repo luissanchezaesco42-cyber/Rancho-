@@ -1,4 +1,4 @@
-# 100 Latinos Ligeros
+# 100 Latinos Dijeron
 
 Juego de encuestas en español para jugar en familia. Se usan **3 celulares**: uno de timbre por equipo (azul y rojo) y uno para el **presentador**, que es el único que ve las respuestas.
 

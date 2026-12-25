@@ -33,7 +33,7 @@ http.createServer((req,res)=>{
   if(u.pathname==='/'||u.pathname==='/index.html')return file(res,'index.html');
   res.writeHead(404).end('No encontrado');
 }).listen(PORT,'0.0.0.0',()=>{
-  console.log('\n100 Latinos Ligeros\n');
+  console.log('\n100 Latinos Dijeron\n');
   console.log('Pantalla principal (laptop / TV):  http://localhost:'+PORT);
   ips().forEach(ip=>{console.log('\nCelular 1 (AZUL):  http://'+ip+':'+PORT+'/azul');console.log('Celular 2 (ROJO):  http://'+ip+':'+PORT+'/rojo');console.log('Celular 3 (PRESENTADOR, ve las respuestas):  http://'+ip+':'+PORT+'/presentador')});
   console.log('\nTodos deben estar en el mismo wifi.\n');

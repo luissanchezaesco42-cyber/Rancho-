@@ -1,5 +1,5 @@
 {
-  "name": "100-latinos-ligeros",
+  "name": "100-latinos-dijeron",
   "version": "1.0.0",
   "description": "Juego de encuestas en familia con timbre en dos celulares",
   "scripts": { "start": "node server.js" },
