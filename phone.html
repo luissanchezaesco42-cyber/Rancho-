@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Timbre</title>
+<style>
+ *{box-sizing:border-box}html,body{margin:0;height:100%}
+ body{font-family:"Trebuchet MS",system-ui,sans-serif;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;transition:background .15s;background:#333;user-select:none;-webkit-user-select:none}
+ #team{font-size:1.4rem;font-weight:bold;margin-bottom:16px}
+ #btn{width:min(80vw,60vh);aspect-ratio:1;border-radius:50%;border:8px solid #fff;font:inherit;font-size:2.4rem;font-weight:bold;color:#fff;cursor:pointer;box-shadow:0 8px 0 #0006}
+ #btn:active{transform:translateY(6px);box-shadow:0 2px 0 #0006}
+ #btn[hidden]{display:none}
+ #txt{font-size:2rem;font-weight:bold;margin-top:20px;max-width:90vw}
+ #conn{position:fixed;top:8px;right:12px;font-size:.9rem}
+ body.azul{--c:#2563eb}body.rojo{--c:#dc2626}
+ #btn{background:var(--c)}
+ body.won{background:var(--c)}body.won #btn{display:none}
+ body.won #txt{font-size:3rem}
+ body.lost{background:#111}
+</style></head><body>
+<div id="conn">⏳</div>
+<div id="team"></div>
+<button id="btn" hidden>¡PRESIONA!</button>
+<div id="txt">Conectando…</div>
+<script>
+const role=location.pathname.replace('/','');const me=role==='rojo'?1:0;
+document.body.classList.add(role);
+document.getElementById('team').textContent=me?'🔴 Celular 2 · Equipo ROJO':'🔵 Celular 1 · Equipo AZUL';
+const btn=document.getElementById('btn'),txt=document.getElementById('txt'),conn=document.getElementById('conn');
+function show(st){
+  document.body.classList.remove('won','lost');
+  if(st.winner!==null&&st.winner!==undefined){
+    btn.hidden=true;
+    if(st.winner===me){document.body.classList.add('won');txt.textContent='¡RESPONDES TÚ!';navigator.vibrate&&navigator.vibrate([200,80,200])}
+    else{document.body.classList.add('lost');txt.textContent='Respondió el otro equipo'}
+  }else if(st.open){btn.hidden=false;txt.textContent='¡Presiona el botón cuando sepas!'}
+  else{btn.hidden=true;txt.textContent='Espera la siguiente pregunta…'}
+}
+btn.onclick=()=>{btn.hidden=true;fetch('/buzz?team='+me,{method:'POST'})};
+let es=new EventSource('/events?role='+role);
+es.onopen=()=>conn.textContent='🟢';es.onerror=()=>conn.textContent='🔴 sin conexión';
+es.onmessage=e=>{const m=JSON.parse(e.data);
+  if(m.type==='state')show(m);
+  if(m.type==='buzz')show({winner:m.team})};
+</script></body></html>
