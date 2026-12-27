@@ -146,7 +146,7 @@ const fridge=reg(makeFridge()),thermo=reg(makeThermo()),bag=reg(makeBag()),balan
 const knife=(()=>{const g=new THREE.Group();const bl=new THREE.Mesh(new THREE.BoxGeometry(2.4,0.05,0.5),std({color:0xe8eef2,metalness:0.9,roughness:0.15}));bl.position.x=1.2;g.add(bl);const hd=new THREE.Mesh(new THREE.BoxGeometry(1.0,0.14,0.28),std({color:0x3a2a1a,roughness:0.7}));hd.position.x=2.9;g.add(hd);return reg(shadow(g))})();
 const pedestals=[...Array(4)].map(()=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.3,0.35,40),std({color:0x1d3a40,metalness:0.4,roughness:0.35}));m.receiveShadow=true;return reg(m)});
 const lab={};const mkL=(k,a,b,c)=>{const sp=sprite(a,b,c);sp.visible=false;scene.add(sp);lab[k]=sp;ALL.push(sp);return sp};
-mkL('alto1','ALTO','ETILENO','#e8873a');mkL('alto2','ALTO','ETILENO','#e8873a');mkL('alto3','ALTO','ETILENO','#e8873a');mkL('bajo','MUY BAJO','ETILENO','#60b8ff');
+mkL('alto1','ALTO','ETILENO','#e8873a');mkL('alto2','ALTO','ETILENO','#e8873a');mkL('alto3','ALTO','ETILENO','#e8873a');mkL('bajo','BAJO','ETILENO','#60b8ff');
 mkL('banana','BANANO','ALMIDÓN → AZÚCAR','#facd3c');mkL('pina','PIÑA','SIN RESERVAS','#60b8ff');
 mkL('fuera','POR FUERA',null,'#facd3c');mkL('dentro','IGUAL POR DENTRO',null,'#60b8ff');
 mkL('cos','COSECHA',null,'#ff7aa8');mkL('t7','7 °C',null,'#60b8ff');mkL('sana','NORMAL',null,'#facd3c');mkL('dano','DAÑO POR FRÍO',null,'#ff7aa8');
@@ -176,7 +176,7 @@ function gaugeAt(g,x,sc,v,locked){g.visible=true;g.position.set(x,0,1.0);g.scale
 // ===== escenas =====
 window.frame=(t)=>{
   let si=0;for(let i=0;i<SC.length;i++)if(t>=SC[i][0]-1e-6)si=i;const [s,d]=SC[si];const lt=t-s,u=lt/d;
-  ALL.forEach(o=>o.visible=false);floor.visible=true;scene.fog=null;hemi.intensity=0.9;sun.intensity=2.4;sun.color.set(0xfff0d8);LSC=1;
+  ALL.forEach(o=>o.visible=false);P.forEach(p=>{p.rotation.set(0,0,0);p.userData.cen.position.y=0;p.userData.cen.rotation.z=0});banana.rotation.set(0,0,0);floor.visible=true;scene.fog=null;hemi.intensity=0.9;sun.intensity=2.4;sun.color.set(0xfff0d8);LSC=1;
   const fade=ease(lt/0.4);const sway=Math.sin(u*Math.PI*1.2-0.6);
   if(si===0){ // la piña verde en la mesa
     setBG('kitchen','wood');hemi.intensity=1.0;fit(0,2.7,0,7.4,5.6,0.3*sway,0.12);
@@ -195,13 +195,13 @@ window.frame=(t)=>{
   }else if(si===2){ // almidón → azúcar
     setBG('studio','studio');hemi.intensity=0.8;fit(0,3.25,0,7.8,6.5,0.2*sway,0.1);
     const J=jars();[-2.1,2.1].forEach((x,i)=>{J[i].visible=true;J[i].position.set(x,0,0)});
-    put(banana,-2.1,4.9+0.1*Math.sin(t*2),0,0.7,t*0.6);P[0].userData.set(0.4);put(P[0],2.1,4.95+0.1*Math.sin(t*2+1),0,0.4,t*0.5);
+    put(banana,-2.1,4.5+0.1*Math.sin(t*2),0,0.7,t*0.6);P[0].userData.set(0.4);put(P[0],2.1,4.55+0.1*Math.sin(t*2+1),0,0.4,t*0.5);
     const prog=ease((lt-1.2)/Math.max(2.5,d-2.8));
     for(let c=0;c<4;c++){const ch=chains[c];ch.visible=true;const cx=-2.1+(c%2?0.12:-0.12),cy=0.7+c*0.78;
       ch.userData.beads.forEach((b,k)=>{b.visible=true;const sp=prog*(0.2+0.06*((c*7+k)%5)),ang=(c*7+k)*1.9;b.position.set(cx+(k-3)*0.2*(1+prog*0.1)+Math.cos(ang)*sp*0.35,cy+Math.sin(ang)*sp*0.45+0.03*Math.sin(t*2+k),Math.sin(ang*1.3)*sp*0.5);
         const kk=clamp(prog*1.3-((c*7+k)%7)*0.05);b.material.color.setHex(kk>0.55?BEAD_G:BEAD_A);b.material.emissive.setHex(kk>0.55?0xaa6a00:0x112244);b.scale.setScalar(kk>0.55?1.1:0.9)})}
     for(let c=4;c<6;c++){const ch=chains[c];ch.visible=true;const cy=0.8+(c-4)*1.1;ch.userData.beads.forEach((b,k)=>{b.visible=k<3;b.position.set(2.1+(k-1)*0.22,cy,0);b.scale.setScalar(0.65);b.material.color.setHex(0xb8c8d8);b.material.emissive.setHex(0x080c10)})}
-    labAt('banana',-2.1,6.2,1.2,fade);labAt('pina',2.1,6.2,1.2,fade);
+    labAt('banana',-2.1,5.85,1.2,fade);labAt('pina',2.1,5.85,1.2,fade);
   }else if(si===3||si===10){ // planta y medidor
     const A=si===3;setBG('sky','grass');hemi.intensity=1.0;sun.intensity=2.8;
     const grow=A?ease(u/0.5):1,cutT=0.62,cut=A?ease((u-cutT)/0.08):0,fall=A?ease((u-cutT-0.05)/0.12):0;
@@ -231,7 +231,7 @@ window.frame=(t)=>{
     for(let i=0;i<6;i++){const x=((i%3)-1)*2.3,base=i<3?3.1:0;P[i].userData.set(i/5);put(P[i],x,base+0.55,0,0.55*back((lt-0.2-0.18*i)/0.5),t*0.4+i)}
     const ring=window.RING||(window.RING=new THREE.Mesh(new THREE.TorusGeometry(1.3,0.07,12,48),new THREE.MeshBasicMaterial({color:0xff7aa8})));if(!ring.parent){scene.add(ring);ALL.push(ring)}
     ring.visible=lt>1.6;ring.position.set(2.3,4.15,0.3);ring.scale.setScalar(1+0.05*Math.sin(t*5));
-    labAt('cos',2.0,6.0,1.6,ease((lt-1.6)/0.4));
+    labAt('cos',2.3,2.6,1.8,ease((lt-1.6)/0.4));
   }else if(si===7){ // frío
     setBG('cold','cold');hemi.intensity=0.8;fit(0.4,2.9,0,8.8,5.6,0.15*sway,0.1);
     const late=lt>d-3.6,sl=ease((lt-(d-3.6))/0.5);
@@ -248,10 +248,10 @@ window.frame=(t)=>{
     const by=3.2*sc,ax=2.4*sc;put(P[1],2.8-ax*Math.cos(tip),by-ax*Math.sin(tip)-1.8*sc+0.06*sc+0.34,0,0.34,0.5);P[1].userData.set(0.8);put(P[2],2.8+ax*Math.cos(tip),by+ax*Math.sin(tip)-1.8*sc+0.06*sc+0.27,0,0.27,0.2);P[2].userData.set(0.8);
     labAt('olor',-1.6,4.9,1.6,win(lt,1.6,4.2));labAt('color',-1.6,4.9,1.6,win(lt,4.2,5.9));labAt('peso',2.8,4.3,1.6,ease((lt-5.9)/0.4));
   }else if(si===9){ // prueba de la hoja
-    setBG('kitchen','wood');hemi.intensity=1.0;fit(0,2.2,0,5.8,4.6,0.2*sway,0.1);
+    setBG('kitchen','wood');hemi.intensity=1.0;fit(0,2.1,0,6.8,4.4,0.2*sway,0.1);
     P[0].userData.set(0.1);P[1].userData.set(0.95);put(P[0],-2.2,0.75,0,0.75,0.4);put(P[1],2.2,0.75,0,0.75,0.4);
     const pull=ease((lt-1.0)/0.6)*(1-ease((lt-2.6)/0.5));P[0].userData.cen.position.y=1.6*pull;P[0].userData.cen.rotation.z=0.3*pull;P[1].userData.cen.position.y=0.04*Math.sin(lt*30)*ease((lt-1.0)/0.1)*(1-ease((lt-1.9)/0.1));
-    labAt('suelta',-2.2,4.4,1.6,ease((lt-1.2)/0.4));labAt('firme',2.2,4.4,1.6,ease((lt-1.5)/0.4));
+    labAt('suelta',-1.9,3.75,1.6,ease((lt-1.2)/0.4));labAt('firme',1.9,3.75,1.6,ease((lt-1.5)/0.4));
     sym(X1,0,2.2,2.2,3.2,ease((lt-(d-1.8))/0.3));
   }else{ // cierre
     floor.visible=false;scene.background=new THREE.Color(0x0e2418);sparks.visible=true;const p2=sparks.geometry.attributes.position;const b=window.SB||(window.SB=[...Array(p2.count*3)].map((_,i)=>i%3==0?(rnd()-0.5)*12:i%3==1?rnd()*14-2:(rnd()-0.5)*8-2));for(let i=0;i<p2.count;i++)p2.setXYZ(i,b[i*3]+0.3*Math.sin(t+i),((b[i*3+1]+2+t*0.5)%14)-2,b[i*3+2]);p2.needsUpdate=true;

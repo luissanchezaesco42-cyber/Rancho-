@@ -55,3 +55,7 @@ pina3d/*.mp4
 pina3d/render_*.log
 pina3d/voz.log
 pina3d/timeline.json
+pina3d/rr_*.log
+pina3d/c_*.png
+pina3d/d_*.png
+pina3d/final*.png
