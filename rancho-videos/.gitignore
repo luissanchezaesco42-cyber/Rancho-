@@ -44,3 +44,14 @@ regiones3d/voz.log
 regiones3d/preview.png
 regiones3d/*.mp4
 regiones3d/[vwz]*.png
+
+pina3d/f3d/
+pina3d/still_*.png
+pina3d/sheet*.png
+pina3d/seg/
+pina3d/mix.wav
+pina3d/out*.mp4
+pina3d/*.mp4
+pina3d/render_*.log
+pina3d/voz.log
+pina3d/timeline.json
