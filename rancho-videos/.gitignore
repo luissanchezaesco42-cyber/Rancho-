@@ -59,3 +59,6 @@ pina3d/rr_*.log
 pina3d/c_*.png
 pina3d/d_*.png
 pina3d/final*.png
+pina3d/seg_new/
+pina3d/e_*.png
+*.mp4
