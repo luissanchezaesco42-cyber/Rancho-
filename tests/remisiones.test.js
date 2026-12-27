@@ -8,6 +8,7 @@ import * as home from '../src/ui/screens/home.js';
 import * as company from '../src/ui/screens/company.js';
 import { closeSheet } from '../src/ui/sheet.js';
 import { setGuard } from '../src/ui/nav.js';
+import { seedQuote } from './helpers.js';
 
 const mount = (el) => { document.body.replaceChildren(el); return el; };
 const type = (root, name, value) => { const el = root.querySelector(`[name="${name}"]`); el.value = value; el.dispatchEvent(new Event('input', { bubbles: true })); };
@@ -16,7 +17,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 const act = (name) => document.querySelector(`.sheet [data-action="${name}"]`);
 const rem = (name, extra = {}) => saveRemision({ date: today(), client: { name, nit: '', city: '', address: '', phone: '', email: '' },
   items: [{ ref: 'A', description: 'x', unit: 'UND', qty: 3, unitPrice: 1000, discountPct: 0, ivaPct: 0 }], ...extra });
-const quote = (name = 'ACME') => saveQuote({ date: today(), validDays: 15, paymentTerms: '', seller: 'Osvaldo', notes: '',
+const quote = (name = 'ACME') => seedQuote({ date: today(), validDays: 15, paymentTerms: '', seller: 'Osvaldo', notes: '', status: 'approved',
   client: { name, nit: '9', city: 'BAQ', address: 'Calle 1', phone: '', email: '' },
   items: [{ ref: 'A', description: 'Cable', unit: 'UND', qty: 2, unitPrice: 10000, discountPct: 0, ivaPct: 19 }] });
 
@@ -99,8 +100,10 @@ describe('editor de remisión', () => {
     expect(listRemisiones()[0]).toMatchObject({ quoteNumber: 'COT-0001', quoteId: q.id });
     expect(getQuote(q.id).number).toBe('COT-0001'); // la cotización no cambia
   });
-  it('una cotización inexistente abre una remisión en blanco', () => {
-    expect(mount(editor.render({ id: 'new', from: 'nada' })).querySelector('[name="client_name"]').value).toBe('');
+  it('una cotización inexistente no abre la remisión y explica por qué', () => {
+    const root = mount(editor.render({ id: 'new', from: 'nada' }));
+    expect(root.querySelector('[data-testid="convert-blocked"]').textContent).toContain('no existe');
+    expect(root.querySelector('form')).toBeNull();
   });
   it('edita una existente sin cambiar su número', () => {
     const r = rem('A');

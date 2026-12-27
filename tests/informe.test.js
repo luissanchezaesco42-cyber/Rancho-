@@ -13,12 +13,13 @@ import { closeSheet } from '../src/ui/sheet.js';
 import { setGuard, takeFlash } from '../src/ui/nav.js';
 import { calcQuote } from '../src/lib/totals.js';
 import { qcard } from '../src/ui/cards.js';
+import { seedQuote } from './helpers.js';
 
 const mount = (el) => { document.body.replaceChildren(el); return el; };
 const type = (root, name, value) => { const el = root.querySelector(`[name="${name}"]`); el.value = value; el.dispatchEvent(new Event('input', { bubbles: true })); };
 const submit = (form) => form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
 const today = todayISO();
-const mkQ = (name, status, o = {}) => saveQuote({ date: today, validDays: 15, paymentTerms: '', seller: '', notes: '', status, client: { name }, items: [{ description: 'x', qty: 1, unitPrice: 1000, discountPct: 0, ivaPct: 0 }], ...o });
+const mkQ = (name, status, o = {}) => seedQuote({ date: today, validDays: 15, paymentTerms: '', seller: '', notes: '', status, client: { name }, items: [{ description: 'x', qty: 1, unitPrice: 1000, discountPct: 0, ivaPct: 0 }], ...o });
 const toastText = () => document.querySelector('.toast')?.textContent;
 
 beforeEach(() => { localStorage.clear(); closeSheet({ instant: true }); setGuard(null); takeFlash(); document.querySelector('.toast')?.remove(); });
@@ -75,12 +76,12 @@ describe('2. Contadores de filtros = filas visibles', () => {
     expect(rows(root)).toBe(counts(root).sent);
   });
   it('tras cambiar un estado, los contadores y la lista se actualizan juntos', () => {
-    const q = mkQ('ACME', 'draft');
+    const q = mkQ('ACME', 'sent');
     const root = mount(quotes.render());
     root.querySelector('li.qitem button').click();
     document.querySelector('.sheet [data-action="status"]').click();
     document.querySelector('.sheet [data-action="status-approved"]').click();
-    expect(counts(root)).toMatchObject({ all: 1, draft: 0, approved: 1 });
+    expect(counts(root)).toMatchObject({ all: 1, sent: 0, approved: 1 });
     root.querySelector('[data-status="draft"]').click();
     expect(rows(root)).toBe(0);
     expect(q.id).toBeTruthy();
@@ -100,7 +101,7 @@ describe('2. Contadores de filtros = filas visibles', () => {
   });
   it('todos los filtros están en pantalla, incluido "Rechazada" (ya no se esconden al hacer scroll)', () => {
     const root = mount(quotes.render());
-    expect([...root.querySelectorAll('.chip')].map((c) => c.dataset.status)).toEqual(['all', 'draft', 'sent', 'approved', 'rejected']);
+    expect([...root.querySelectorAll('.chip')].map((c) => c.dataset.status)).toEqual(['all', 'draft', 'sent', 'approved', 'rejected', 'expiring']);
   });
 });
 
@@ -187,7 +188,7 @@ describe('5. Confirmaciones claras', () => {
     expect(toastText()).toBe('Remisión REM-0001 guardada');
   });
   it('cambiar estado, duplicar y eliminar en la lista', () => {
-    mkQ('ACME', 'draft');
+    mkQ('ACME', 'sent');
     const root = mount(quotes.render());
     const open = () => root.querySelector('li.qitem button').click();
     const act = (a) => document.querySelector(`.sheet [data-action="${a}"]`).click();

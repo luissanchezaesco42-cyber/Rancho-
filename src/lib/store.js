@@ -1,4 +1,5 @@
 import { todayISO } from './format.js';
+import { transitionError, NEW_QUOTE_STATUSES, activeRemisiones, conversionState, quoteDelivery, findClientDuplicate, findProductDuplicate } from './workflow.js';
 
 const P = 'cotizador.';
 
@@ -34,7 +35,7 @@ const newId = () => crypto.randomUUID();
 
 export const defaultCompany = () => ({
   name: '', nit: '', address: '', city: '', phone: '', email: '',
-  logoDataUrl: null, signatureDataUrl: null, defaultIva: 19, quotePrefix: 'COT', remisionPrefix: 'REM',
+  logoDataUrl: null, signatureDataUrl: null, defaultIva: 19, quotePrefix: 'COT', remisionPrefix: 'REM', operator: '',
 });
 
 export function loadCompany() {
@@ -66,18 +67,31 @@ function remove(key, id) {
 }
 
 export const listClients = () => readList('clients');
-export const saveClient = (c) => upsert('clients', c);
+export function saveClient(c) {
+  const dup = findClientDuplicate(c, listClients());
+  if (dup) throw new Error(`Ya existe un cliente con ese NIT o cédula: ${dup.name}.`);
+  return upsert('clients', c);
+}
 export const deleteClient = (id) => remove('clients', id);
 
 export const listProducts = () => readList('products');
-export const saveProduct = (p) => upsert('products', p);
+export function saveProduct(p) {
+  const dup = findProductDuplicate(p, listProducts());
+  if (dup) throw new Error(`Ya existe un producto con esa referencia: ${dup.description || dup.ref}.`);
+  return upsert('products', p);
+}
 export const deleteProduct = (id) => remove('products', id);
 
 const seqOf = (d) => d.seq ?? (parseInt(String(d.number).match(/(\d+)$/)?.[1], 10) || 0);
 
 /** Colección de documentos numerados (cotizaciones, remisiones): contador propio, prefijo de la empresa, orden de creación. */
 function docStore({ key, counterKey, prefixField, defaultPrefix, defaults }) {
-  const normalize = (d) => ({ ...defaults(), ...d });
+  const normalize = (d) => {
+    const out = { ...defaults(), ...d };
+    // Cada ítem lleva un identificador estable: las remisiones lo usan para saber qué parte de la cotización entregan.
+    if (Array.isArray(out.items)) out.items = out.items.map((it, i) => (it.lid ? it : { ...it, lid: `l${i + 1}` }));
+    return out;
+  };
   const list = () => readList(key).map(normalize).sort((a, b) => seqOf(b) - seqOf(a));
   const peek = () => (Number(read(counterKey, 0)) || 0) + 1;
   const take = () => {
@@ -103,17 +117,55 @@ function docStore({ key, counterKey, prefixField, defaultPrefix, defaults }) {
   };
 }
 
-// Las cotizaciones guardadas antes de existir estado/retenciones/anexos se completan con valores por defecto.
+// Las cotizaciones guardadas antes de existir estado/retenciones/anexos/historial se completan con valores por defecto.
 const quotesDb = docStore({
   key: 'quotes', counterKey: 'counter', prefixField: 'quotePrefix', defaultPrefix: 'COT',
-  defaults: () => ({ status: 'draft', retefuentePct: 0, reteivaPct: 0, reteicaPct: 0, attachments: [] }),
+  defaults: () => ({ status: 'draft', retefuentePct: 0, reteivaPct: 0, reteicaPct: 0, attachments: [], history: [], createdBy: '' }),
 });
 export const listQuotes = quotesDb.list;
 export const getQuote = quotesDb.get;
 export const getNextNumber = quotesDb.peek;
 export const setNextNumber = quotesDb.setNext;
-export const saveQuote = quotesDb.save;
-export const deleteQuote = quotesDb.remove;
+
+/** Quién hace los cambios (se configura en Mi empresa). Queda en el historial de cada cotización. */
+export const currentActor = () => String(loadCompany().operator || '').trim() || 'Sin nombre';
+
+const STATUS_EVENT = {
+  draft: ['draft', 'Devuelta a borrador'], sent: ['sent', 'Marcada como enviada'],
+  approved: ['approved', 'Aprobada'], rejected: ['rejected', 'Rechazada'],
+};
+const event = (action, text) => ({ at: new Date().toISOString(), by: currentActor(), action, text });
+const CONTENT_KEYS = ['client', 'items', 'date', 'validDays', 'paymentTerms', 'seller', 'notes', 'retefuentePct', 'reteivaPct', 'reteicaPct'];
+const contentOf = (q) => JSON.stringify(CONTENT_KEYS.map((k) => (k === 'items' ? (q.items || []).map(({ lid: _l, ...it }) => it) : q[k])));
+
+export function saveQuote(d) {
+  const prev = d.id ? quotesDb.raw().find((x) => x.id === d.id) : null;
+  const draft = { ...d };
+  const history = [...(draft.history || prev?.history || [])];
+  if (!prev) {
+    if (!NEW_QUOTE_STATUSES.includes(draft.status || 'draft')) throw new Error('Una cotización nueva solo puede guardarse como borrador o enviada.');
+    draft.createdBy = draft.createdBy || currentActor();
+    if (!history.length) history.push(event('created', 'Creada'));
+    if (draft.status === 'sent') history.push(event('sent', 'Marcada como enviada'));
+  } else {
+    const before = quotesDb.list().find((x) => x.id === prev.id);
+    if (before.status !== draft.status) {
+      const err = transitionError(before, draft.status, remisionsDb.raw());
+      if (err) throw new Error(err);
+      const [action, text] = STATUS_EVENT[draft.status];
+      history.push(event(action, text));
+    }
+    if (contentOf(before) !== contentOf(draft)) history.push(event('edited', 'Modificada'));
+  }
+  draft.history = history;
+  return quotesDb.save(draft);
+}
+
+export function deleteQuote(id) {
+  const q = getQuote(id);
+  if (q && activeRemisiones(id, remisionsDb.raw()).length) throw new Error(`${q.number} tiene remisiones; anúlalas o elimínalas antes de borrar la cotización.`);
+  quotesDb.remove(id);
+}
 
 export function setQuoteStatus(id, status) {
   const q = getQuote(id);
@@ -130,6 +182,8 @@ export function duplicateQuote(id) {
   delete copy.seq;
   copy.date = todayISO();
   copy.status = 'draft';
+  copy.createdBy = '';
+  copy.history = [event('created', `Creada como copia de ${q.number}`)];
   return saveQuote(copy);
 }
 
@@ -141,7 +195,15 @@ export const listRemisiones = remisionsDb.list;
 export const getRemision = remisionsDb.get;
 export const getNextRemisionNumber = remisionsDb.peek;
 export const setNextRemisionNumber = remisionsDb.setNext;
-export const saveRemision = remisionsDb.save;
+export function saveRemision(d) {
+  const isNew = !d.id || !remisionsDb.raw().some((x) => x.id === d.id);
+  const saved = remisionsDb.save(d);
+  if (isNew && saved.quoteId) {
+    const q = quotesDb.raw().find((x) => x.id === saved.quoteId);
+    if (q) quotesDb.save({ ...q, history: [...(q.history || []), event('remision', `Remisión ${saved.number} creada`)] });
+  }
+  return saved;
+}
 export const deleteRemision = remisionsDb.remove;
 
 export function setRemisionStatus(id, status) {
@@ -162,15 +224,25 @@ export function duplicateRemision(id) {
   return saveRemision(copy);
 }
 
-/** Borrador (sin guardar) de una remisión a partir de una cotización: copia cliente e ítems. */
+/**
+ * Borrador (sin guardar) de una remisión a partir de una cotización aprobada: copia el cliente y solo lo que
+ * aún falta entregar (entregas parciales). Devuelve { draft } o { error } con el motivo.
+ */
 export function remisionFromQuote(quoteId) {
   const q = getQuote(quoteId);
-  if (!q) return null;
+  if (!q) return { error: 'La cotización no existe.' };
+  const all = remisionsDb.raw();
+  const state = conversionState(q, all);
+  if (!state.ok) return { error: state.reason };
+  const delivery = quoteDelivery(q, all);
+  const pendingOf = new Map(delivery.lines.map((l) => [l.lid, l.pending]));
+  const items = q.items.filter((it) => pendingOf.get(it.lid) > 0).map((it) => ({ ...structuredClone(it), qty: pendingOf.get(it.lid) }));
   return {
-    date: todayISO(), status: 'pending', showPrices: false, quoteId: q.id, quoteNumber: q.number,
-    client: structuredClone(q.client), deliveryAddress: q.client?.address || '',
-    purchaseOrder: '', dispatchedBy: q.seller || '', vehicle: '', notes: '',
-    items: structuredClone(q.items),
+    draft: {
+      date: todayISO(), status: 'pending', showPrices: false, quoteId: q.id, quoteNumber: q.number,
+      client: structuredClone(q.client), deliveryAddress: q.client?.address || '',
+      purchaseOrder: '', dispatchedBy: q.seller || '', vehicle: '', notes: '', items,
+    },
   };
 }
 

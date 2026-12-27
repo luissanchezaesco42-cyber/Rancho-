@@ -19,6 +19,7 @@ export function render() {
     list: listClients,
     save: saveClient,
     remove: deleteClient,
+    history: (c) => `#/client/${c.id}`,
     searchText: (c) => `${c.name} ${c.nit}`,
     title: (c) => c.name,
     subtitle: (c) => [c.nit, c.city, c.phone].filter(Boolean).join(' · ') || 'Sin más datos',

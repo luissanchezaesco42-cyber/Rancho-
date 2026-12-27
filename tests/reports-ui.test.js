@@ -1,10 +1,11 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { saveQuote, saveRemision } from '../src/lib/store.js';
 import * as reports from '../src/ui/screens/reports.js';
+import { seedQuote } from './helpers.js';
 
 const mount = (el) => { document.body.replaceChildren(el); return el; };
 const today = () => new Date().toISOString().slice(0, 10);
-const mk = (name, status, price, date = today()) => saveQuote({ date, status, validDays: 15, paymentTerms: '', seller: '', notes: '',
+const mk = (name, status, price, date = today()) => seedQuote({ date, status, validDays: 15, paymentTerms: '', seller: '', notes: '',
   client: { name }, items: [{ description: `Prod ${name}`, qty: 1, unitPrice: price, discountPct: 0, ivaPct: 0 }] });
 
 beforeEach(() => localStorage.clear());

@@ -3,7 +3,8 @@ import { calcLine, calcQuote, toNumber } from '../../lib/totals.js';
 import { formatCOP, formatNumber, todayISO } from '../../lib/format.js';
 import { setGuard, setFlash } from '../nav.js';
 import { toast } from '../toast.js';
-import { saveRemision, getRemision, remisionFromQuote, listClients, listProducts, loadCompany, REMISION_STATUSES } from '../../lib/store.js';
+import { saveRemision, getRemision, getQuote, remisionFromQuote, listClients, listProducts, listRemisiones, loadCompany, REMISION_STATUSES } from '../../lib/store.js';
+import { quoteDelivery } from '../../lib/workflow.js';
 
 const emptyItem = (iva) => ({ ref: '', description: '', unit: 'UND', qty: 1, unitPrice: 0, discountPct: 0, ivaPct: iva });
 const blankClient = () => ({ name: '', nit: '', city: '', address: '', phone: '', email: '' });
@@ -11,12 +12,26 @@ const blankClient = () => ({ name: '', nit: '', city: '', address: '', phone: ''
 export function render({ id, from } = {}) {
   const company = loadCompany();
   const existing = id && id !== 'new' ? getRemision(id) : null;
-  const fromQuote = !existing && from ? remisionFromQuote(from) : null;
+  const conversion = !existing && from ? remisionFromQuote(from) : null;
+  // Solo se convierte una cotización aprobada y con algo por entregar: si no, se explica por qué.
+  if (conversion?.error) {
+    return h('div', { class: 'stack' },
+      h('div', { class: 'card notice', role: 'alert', 'data-testid': 'convert-blocked' }, h('b', {}, 'No se puede crear la remisión'), h('span', {}, conversion.error)),
+      h('a', { class: 'btn', href: '#/quotes' }, 'Volver a cotizaciones'));
+  }
+  const fromQuote = conversion?.draft || null;
   const r = existing
     ? structuredClone(existing)
     : fromQuote || { date: todayISO(), status: 'pending', showPrices: false, quoteNumber: '', quoteId: '', client: blankClient(), deliveryAddress: '', purchaseOrder: '', dispatchedBy: '', vehicle: '', notes: '', items: [emptyItem(company.defaultIva)] };
   const clients = listClients();
   const products = listProducts();
+  // Entregas parciales: contra lo pedido en la cotización de origen y lo ya entregado en otras remisiones.
+  const originQuote = r.quoteId ? getQuote(r.quoteId) : null;
+  const deliveryLines = () => {
+    if (!originQuote) return new Map();
+    const others = listRemisiones().filter((x) => x.id !== r.id);
+    return new Map(quoteDelivery(originQuote, others).lines.map((l) => [l.lid, l]));
+  };
 
   let dirty = !!fromQuote; // una remisión creada desde una cotización ya tiene datos por guardar
   setGuard(() => !dirty || confirm('¿Descartar los cambios sin guardar?'));
@@ -44,6 +59,15 @@ export function render({ id, from } = {}) {
   const paintItems = (added = -1) => {
     itemsBox.replaceChildren(...r.items.map((item, i) => {
       const lineEl = h('b', {}, formatCOP(calcLine(item).total));
+      const info = deliveryLines().get(item.lid);
+      const hint = info ? h('p', { class: 'dhint', 'data-testid': 'delivery-hint' }) : null;
+      const paintHint = () => {
+        if (!hint) return;
+        const over = toNumber(item.qty) > info.pending;
+        hint.className = `dhint${over ? ' over' : ''}`;
+        hint.textContent = `Pedido ${formatNumber(info.ordered)} · ya entregado ${formatNumber(info.delivered)} · pendiente ${formatNumber(info.pending)}${over ? ' · esta remisión supera lo pendiente' : ''}`;
+      };
+      paintHint();
       const picker = products.length ? h('select', { class: 'picker', onChange: (e) => {
         const p = products.find((x) => x.id === e.target.value);
         if (!p) return;
@@ -55,8 +79,9 @@ export function render({ id, from } = {}) {
           h('button', { type: 'button', class: 'btn ghost', onClick: () => { r.items.splice(i, 1); paintItems(); paintTotals(); } }, 'Quitar')),
         picker,
         textInput(item, 'ref', 'Referencia'), textInput(item, 'description', 'Descripción'),
-        h('div', { class: 'grid4' }, textInput(item, 'unit', 'Unidad'), numInput(item, 'qty', 'Cantidad', () => { lineEl.textContent = formatCOP(calcLine(item).total); }),
+        h('div', { class: 'grid4' }, textInput(item, 'unit', 'Unidad'), numInput(item, 'qty', 'Cantidad', () => { lineEl.textContent = formatCOP(calcLine(item).total); paintHint(); }),
           ...(r.showPrices ? [numInput(item, 'unitPrice', 'Valor unitario', () => { lineEl.textContent = formatCOP(calcLine(item).total); }), numInput(item, 'discountPct', '% Dcto', () => { lineEl.textContent = formatCOP(calcLine(item).total); }), numInput(item, 'ivaPct', '% IVA', () => { lineEl.textContent = formatCOP(calcLine(item).total); })] : [])),
+        hint,
         r.showPrices && h('div', { class: 'row between' }, h('span', { class: 'muted' }, 'Total del ítem'), lineEl));
     }));
     if (added >= 0) scrollIntoViewSoon(itemsBox.children[added]);
@@ -94,7 +119,7 @@ export function render({ id, from } = {}) {
       location.hash = '#/remisiones';
     },
   },
-    (existing?.quoteNumber || fromQuote?.quoteNumber) && h('p', { class: 'muted', 'data-testid': 'origin' }, `Cotización de origen: ${existing?.quoteNumber || fromQuote.quoteNumber}`),
+    (existing?.quoteNumber || fromQuote?.quoteNumber) && h('p', { class: 'muted', 'data-testid': 'origin' }, 'Cotización de origen: ', originQuote ? h('a', { href: `#/quote/${originQuote.id}` }, originQuote.number) : (existing?.quoteNumber || fromQuote.quoteNumber)),
     existing && h('p', { class: 'muted' }, existing.number),
     h('section', { class: 'card form' }, h('h3', {}, 'Cliente'), clients.length ? clientPicker : null,
       clientField('Nombre o razón social', 'name'), clientField('NIT / Cédula', 'nit'), clientField('Ciudad', 'city'),

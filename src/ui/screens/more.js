@@ -5,6 +5,11 @@ import { shareBackup } from '../../lib/share.js';
 import { navigate } from '../nav.js';
 import { toast } from '../toast.js';
 
+const VERSION = typeof __VERSION__ === 'undefined' ? '' : __VERSION__;
+const BUILD = typeof __BUILD__ === 'undefined' || __BUILD__ === 'desarrollo' ? '' : __BUILD__;
+/** "Cotizador · versión 1.0 · compilación 15" (sin la compilación cuando se corre en desarrollo). */
+export const versionText = () => ['Cotizador', VERSION && `versión ${VERSION}`, BUILD].filter(Boolean).join(' · ');
+
 const row = (ic, label, hash) => h('a', { class: 'row-link', href: hash }, icon(ic), h('span', { class: 'grow' }, label), icon('chevron'));
 
 export function render() {
@@ -36,6 +41,6 @@ export function render() {
       h('label', { class: 'row-link' }, icon('upload'), h('span', { class: 'grow' }, 'Restaurar copia de seguridad'), icon('chevron'),
         h('input', { type: 'file', accept: 'application/json,.json', 'data-action': 'restore', class: 'visually-hidden', onChange: restore }))),
     status,
-    h('p', { class: 'muted center', 'data-testid': 'build' }, `Cotizador · versión de pruebas · ${typeof __BUILD__ === 'undefined' ? 'desarrollo' : __BUILD__}`),
+    h('p', { class: 'muted center', 'data-testid': 'build' }, versionText()),
   );
 }

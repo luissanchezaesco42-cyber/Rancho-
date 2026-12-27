@@ -17,8 +17,9 @@ import * as clients from './ui/screens/clients.js';
 import * as products from './ui/screens/products.js';
 import * as company from './ui/screens/company.js';
 import * as more from './ui/screens/more.js';
+import * as client from './ui/screens/client.js';
 
-const screens = { home, quotes, quote, remisiones, remision, clients, products, company, more, reports };
+const screens = { home, quotes, quote, remisiones, remision, client, clients, products, company, more, reports };
 
 // Barra de pestañas (celular): [ruta, etiqueta, icono]
 const TABS = [['home', 'Inicio', 'home'], ['quotes', 'Cotizaciones', 'quotes'], ['remisiones', 'Remisiones', 'truck'], ['clients', 'Clientes', 'clients'], ['more', 'Más', 'more']];
@@ -29,17 +30,18 @@ const SIDEBAR = [
 ];
 const TITLES = { home: 'Cotizador', quotes: 'Cotizaciones', remisiones: 'Remisiones', clients: 'Clientes', products: 'Productos', company: 'Mi empresa', more: 'Más', reports: 'Reportes' };
 // Pantallas que muestran la flecha "atrás" (las de la barra de pestañas no)
-const BACK = ['quote', 'remision', 'company', 'products', 'reports'];
+const BACK = ['quote', 'remision', 'client', 'company', 'products', 'reports'];
 // Qué pestaña se ilumina en cada pantalla
-const TAB_OF = { quote: 'quotes', remision: 'remisiones', company: 'more', products: 'more', reports: 'more' };
+const TAB_OF = { quote: 'quotes', remision: 'remisiones', client: 'clients', company: 'more', products: 'more', reports: 'more' };
 // Qué entrada se ilumina en el menú lateral (PC)
 // Solo se muestra el número de compilación de las versiones reales, nunca "desarrollo".
 const buildText = typeof __BUILD__ === 'undefined' || __BUILD__ === 'desarrollo' ? '' : __BUILD__;
-const SIDE_OF = { quote: 'quotes', remision: 'remisiones' };
+const SIDE_OF = { quote: 'quotes', remision: 'remisiones', client: 'clients' };
 
 const titleFor = ({ name, params }) => {
   if (name === 'quote') return params.id === 'new' ? 'Nueva cotización' : 'Editar cotización';
   if (name === 'remision') return params.id === 'new' ? 'Nueva remisión' : 'Editar remisión';
+  if (name === 'client') return 'Historial del cliente';
   return TITLES[name];
 };
 const link = (hash, cls, ...children) => h('a', { href: hash, class: cls, onClick: (e) => { e.preventDefault(); navigate(hash); } }, ...children);

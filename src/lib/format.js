@@ -35,3 +35,13 @@ export function monthLabel(iso) {
   const [y, m] = iso.split('-').map(Number);
   return `${MONTHS_ES[m - 1]} de ${y}`;
 }
+
+/** '2026-12-27T14:05:00.000Z' → '27/12/2026 9:05 a. m.' (hora local del dispositivo) */
+export function formatDateTime(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (x) => String(x).padStart(2, '0');
+  const h24 = d.getHours();
+  const h12 = h24 % 12 || 12;
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${h12}:${pad(d.getMinutes())} ${h24 < 12 ? 'a. m.' : 'p. m.'}`;
+}

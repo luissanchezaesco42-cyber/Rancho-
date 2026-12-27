@@ -30,7 +30,7 @@ export function closeSheet({ instant = false } = {}) {
   setTimeout(done, 450); // respaldo por si el navegador no avisa el fin de la animación
 }
 
-/** Hoja de acciones desde abajo. actions: {label, action, onClick, danger, primary} o 'divider'. */
+/** Hoja de acciones desde abajo. actions: {label, action, onClick, danger, primary, disabled, hint} o 'divider'. */
 export function openSheet(title, actions) {
   closeSheet({ instant: true });
   clearClosing();
@@ -40,8 +40,9 @@ export function openSheet(title, actions) {
         type: 'button',
         class: ['sheet-item', a.danger && 'danger', a.primary && 'primary'].filter(Boolean).join(' '),
         'data-action': a.action,
+        disabled: a.disabled ? true : null,
         onClick: () => { closeSheet(); if (a.onClick) a.onClick(); },
-      }, h('span', {}, a.label)));
+      }, h('span', { class: 'sheet-label' }, a.label), a.hint && h('small', { class: 'sheet-hint' }, a.hint)));
   const overlay = h('div', { class: 'sheet-overlay', onClick: (e) => { if (e.target === overlay) closeSheet(); } },
     h('div', { class: 'sheet', role: 'dialog', 'aria-label': title },
       h('div', { class: 'sheet-grip' }), h('div', { class: 'sheet-title' }, title), ...items));

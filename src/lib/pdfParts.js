@@ -171,6 +171,28 @@ export function drawSignature(doc, company, y) {
   }
 }
 
+/** Espacio para que el cliente acepte la cotización: nombre, identificación, firma y fecha. Devuelve la y donde termina. */
+export function drawAcceptance(doc, y) {
+  const W = doc.internal.pageSize.getWidth();
+  const H = doc.internal.pageSize.getHeight();
+  const boxH = 42;
+  if (y + 6 + boxH > H - 16) { doc.addPage(); y = 20; } else y += 6;
+  doc.setDrawColor(...LINE).setLineWidth(0.3).rect(M, y, W - 2 * M, boxH);
+  doc.setFont('helvetica', 'bold').setFontSize(8).setTextColor(...INK).text('ACEPTACIÓN DEL CLIENTE', M + 3, y + 5);
+  doc.setFont('helvetica', 'normal').setFontSize(7.5).setTextColor(...MUTED).text('Acepto esta cotización y sus condiciones.', M + 3, y + 9.5);
+  doc.setFontSize(8.5).setTextColor(...INK);
+  const half = (W - 2 * M) / 2;
+  const field = (label, x, yy, w) => {
+    doc.text(label, x, yy);
+    doc.setDrawColor(...LINE).line(x + doc.getTextWidth(label) + 1.5, yy, x + w, yy);
+  };
+  field('Nombre:', M + 3, y + 18, half - 8);
+  field('Identificación:', M + half + 2, y + 18, half - 5);
+  field('Firma:', M + 3, y + 32, half - 8);
+  field('Fecha:', M + half + 2, y + 32, half - 5);
+  return y + boxH;
+}
+
 /** Una página por imagen adjunta, ajustada a la hoja. */
 export function drawAttachments(doc, attachments) {
   const list = (attachments || []).filter((a) => logoFormat(a?.dataUrl));

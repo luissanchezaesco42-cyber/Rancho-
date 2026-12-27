@@ -6,6 +6,7 @@ import {
   getNextRemisionNumber, setNextRemisionNumber,
 } from '../src/lib/store.js';
 import { todayISO } from '../src/lib/format.js';
+import { seedQuote } from './helpers.js';
 
 const base = () => ({
   date: '2026-11-15', validDays: 15, paymentTerms: 'Contado', seller: '', notes: '',
@@ -59,11 +60,11 @@ describe('store', () => {
   it('estado por defecto es borrador y se puede cambiar', () => {
     const q = saveQuote(base());
     expect(q.status).toBe('draft');
-    expect(setQuoteStatus(q.id, 'approved').status).toBe('approved');
+    expect(setQuoteStatus(setQuoteStatus(q.id, 'sent').id, 'approved').status).toBe('approved');
     expect(listQuotes()[0].status).toBe('approved');
   });
   it('duplicar vuelve a borrador', () => {
-    const q = setQuoteStatus(saveQuote(base()).id, 'approved');
+    const q = seedQuote({ ...base(), status: 'approved' });
     expect(duplicateQuote(q.id).status).toBe('draft');
   });
   it('cotizaciones antiguas sin estado ni retenciones se completan', () => {
@@ -145,13 +146,13 @@ describe('remisiones', () => {
     expect(d).toMatchObject({ number: 'REM-0002', status: 'pending', date: todayISO() });
   });
   it('desde una cotización copia cliente, ítems y la referencia de origen', () => {
-    const q = saveQuote({ ...base(), seller: 'Osvaldo' });
-    const draft = remisionFromQuote(q.id);
+    const q = seedQuote({ ...base(), seller: 'Osvaldo', status: 'approved' });
+    const { draft } = remisionFromQuote(q.id);
     expect(draft).toMatchObject({ quoteNumber: 'COT-0001', quoteId: q.id, status: 'pending', showPrices: false, dispatchedBy: 'Osvaldo', deliveryAddress: '' });
     expect(draft.items).toEqual(q.items);
     expect(draft.items).not.toBe(q.items);
     expect(draft.number).toBeUndefined();
-    expect(remisionFromQuote('nada')).toBeNull();
+    expect(remisionFromQuote('nada').error).toBeTruthy();
   });
   it('se incluyen en la copia de seguridad y las copias antiguas (sin remisiones) siguen funcionando', () => {
     saveRemision(rem());

@@ -1,6 +1,6 @@
 import { h, icon, field, formData } from '../dom.js';
 import { openPanel, closeSheet } from '../sheet.js';
-import { takeFlash } from '../nav.js';
+import { takeFlash, navigate } from '../nav.js';
 import { toast } from '../toast.js';
 
 /**
@@ -47,6 +47,7 @@ export function crudScreen(cfg) {
       h('div', { class: 'row' },
         h('button', { class: 'btn primary grow', type: 'submit', 'data-action': 'save' }, 'Guardar'),
         h('button', { class: 'btn ghost', type: 'button', 'data-action': 'cancel', onClick: () => closeSheet() }, 'Cancelar')),
+      editing && cfg.history && h('button', { class: 'btn', type: 'button', 'data-action': 'history', onClick: () => { closeSheet(); navigate(cfg.history(editing)); } }, 'Ver historial'),
       editing && h('button', { class: 'btn danger', type: 'button', 'data-action': 'delete', onClick: () => {
         if (confirm('¿Eliminar?')) { cfg.remove(editing.id); closeSheet(); paint(); toast(`${cfg.noun.saved} eliminado`); }
       } }, 'Eliminar'));

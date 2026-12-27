@@ -53,6 +53,7 @@ export function render() {
     field('Teléfono', 'phone', c.phone, { inputmode: 'tel' }),
     field('Correo', 'email', c.email, { inputmode: 'email', autocapitalize: 'none' }),
     field('IVA por defecto (%)', 'defaultIva', c.defaultIva, { inputmode: 'decimal' }),
+    field('Tu nombre (queda como responsable en el historial)', 'operator', c.operator, { autocomplete: 'name' }),
     h('h3', {}, 'Numeración'),
     field('Prefijo de cotización (hasta 6 letras o números)', 'quotePrefix', c.quotePrefix, { maxlength: 6, autocapitalize: 'characters' }),
     field('Número de la próxima cotización', 'nextNumber', getNextNumber(), { inputmode: 'numeric' }),

@@ -1,13 +1,13 @@
 import { h, icon, scrollIntoViewSoon } from '../dom.js';
 import { readImage } from '../image.js';
 import { calcLine, calcQuote, toNumber } from '../../lib/totals.js';
-import { formatCOP } from '../../lib/format.js';
-import { todayISO } from '../../lib/format.js';
+import { formatCOP, formatDate, formatDateTime, formatNumber, todayISO } from '../../lib/format.js';
 import { setGuard, navigate, setFlash } from '../nav.js';
 import { toast } from '../toast.js';
-import { saveQuote, getQuote, listClients, listProducts, loadCompany, STATUSES, MAX_ATTACHMENTS } from '../../lib/store.js';
+import { saveQuote, getQuote, listClients, listProducts, listRemisiones, loadCompany, STATUSES, MAX_ATTACHMENTS, remisionStatusLabel } from '../../lib/store.js';
+import { allowedNextStatuses, conversionState, expiryOf, quoteDelivery, NEW_QUOTE_STATUSES } from '../../lib/workflow.js';
 
-const emptyItem = (iva) => ({ ref: '', description: '', unit: 'UND', qty: 1, unitPrice: 0, discountPct: 0, ivaPct: iva });
+const emptyItem = (iva) => ({ lid: crypto.randomUUID(), ref: '', description: '', unit: 'UND', qty: 1, unitPrice: 0, discountPct: 0, ivaPct: iva });
 
 export function render({ id } = {}) {
   const company = loadCompany();
@@ -21,6 +21,15 @@ export function render({ id } = {}) {
       };
   const clients = listClients();
   const products = listProducts();
+  const remisiones = listRemisiones();
+
+  // Solo se ofrecen los estados a los que se puede pasar desde el actual (reglas en lib/workflow.js).
+  const statusChoices = existing ? [existing.status, ...allowedNextStatuses(existing, remisiones)] : NEW_QUOTE_STATUSES;
+  const statusNote = existing && existing.status === 'approved' && !allowedNextStatuses(existing, remisiones).length ? 'Tiene remisiones activas: no se puede cambiar el estado.' : '';
+
+  const conv = existing ? conversionState(existing, remisiones) : { ok: false, reason: '' };
+  const expiry = existing ? expiryOf(existing) : null;
+  const expiryNote = expiry && expiry.state !== 'ok' ? h('p', { class: `expiry e-${expiry.state}`, 'data-testid': 'expiry-note' }, `${expiry.label} (válida hasta ${formatDate(expiry.until)})`) : null;
 
   let dirty = false;
   setGuard(() => !dirty || confirm('¿Descartar los cambios sin guardar?'));
@@ -163,8 +172,11 @@ export function render({ id } = {}) {
       location.hash = '#/quotes';
     },
   },
-    existing && h('p', { class: 'muted' }, existing.number),
-    existing && h('div', { class: 'row wrap' }, h('button', { type: 'button', class: 'btn ghost', 'data-action': 'to-remision', onClick: () => navigate(`#/remision/from/${existing.id}`) }, 'Convertir en remisión')),
+    existing && h('p', { class: 'muted' }, `${existing.number}${existing.createdBy ? ` · creada por ${existing.createdBy}` : ''}`),
+    expiryNote,
+    existing && h('div', { class: 'row wrap' },
+      h('button', { type: 'button', class: 'btn ghost', 'data-action': 'to-remision', disabled: !conv.ok, onClick: () => navigate(`#/remision/from/${existing.id}`) }, 'Convertir en remisión'),
+      !conv.ok && h('span', { class: 'hint-muted', 'data-testid': 'convert-note' }, conv.reason)),
     h('section', { class: 'card form' }, h('h3', {}, 'Cliente'), clients.length ? clientPicker : null,
       clientField('Nombre o razón social', 'name'), clientField('NIT / Cédula', 'nit'), clientField('Ciudad', 'city'),
       clientField('Dirección', 'address'), clientField('Teléfono', 'phone', { inputmode: 'tel' }), clientField('Correo', 'email', { inputmode: 'email', autocapitalize: 'none' })),
@@ -175,7 +187,8 @@ export function render({ id } = {}) {
       h('label', { class: 'field' }, h('span', {}, 'Vendedor'), h('input', { name: 'seller', value: q.seller, onInput: (e) => { q.seller = e.target.value; } })),
       h('label', { class: 'field' }, h('span', {}, 'Estado'),
         h('select', { name: 'status', onChange: (e) => { q.status = e.target.value; } },
-          STATUSES.map(([key, label]) => h('option', { value: key, selected: q.status === key ? true : null }, label))))),
+          STATUSES.filter(([key]) => statusChoices.includes(key)).map(([key, label]) => h('option', { value: key, selected: q.status === key ? true : null }, label))),
+        statusNote && h('span', { class: 'hint-muted', 'data-testid': 'status-note' }, statusNote))),
     h('h3', {}, 'Ítems'),
     itemsBox,
     h('button', { type: 'button', class: 'btn ghost', 'data-action': 'add-item', onClick: () => { q.items.push(emptyItem(company.defaultIva)); paintItems(q.items.length - 1); paintTotals(); } }, '+ Añadir ítem'),
@@ -187,6 +200,8 @@ export function render({ id } = {}) {
       pctField('Retención de IVA (% del IVA)', 'reteivaPct'),
       pctField('Retención de ICA (% de la base)', 'reteicaPct')),
     h('section', { class: 'card form' }, h('h3', {}, 'Anexos'), attachInfo, attachBox, attachBtn),
+    existing && deliverySection(existing, remisiones),
+    existing && historySection(existing),
     h('div', { class: 'savebar' },
       h('div', { class: 'savetotal' }, h('span', { class: 'muted' }, 'Total'), barTotal),
       h('button', { class: 'btn primary', type: 'submit' }, 'Guardar')),
@@ -196,4 +211,29 @@ export function render({ id } = {}) {
   paintTotals();
   paintAttach();
   return form;
+}
+
+/** Entregas de la cotización: por ítem, lo pedido, lo entregado y lo pendiente, y las remisiones que lo respaldan. */
+function deliverySection(quote, remisiones) {
+  const d = quoteDelivery(quote, remisiones);
+  if (quote.status !== 'approved' && !d.remisiones.length) return null;
+  return h('section', { class: 'block', 'data-testid': 'delivery' },
+    h('h3', {}, 'Entregas'),
+    h('p', { class: 'muted' }, d.complete ? 'Entregada completa.' : `Entregado ${formatNumber(d.delivered)} de ${formatNumber(d.ordered)} unidades · pendiente ${formatNumber(d.pending)}.`),
+    h('ul', { class: 'plain' }, d.lines.map((l) => h('li', { class: 'dline', 'data-lid': l.lid },
+      h('span', { class: 'grow' }, h('b', {}, l.description || l.ref || 'Ítem'), l.ref && l.description ? h('span', { class: 'muted' }, ` ${l.ref}`) : null),
+      h('span', { class: 'dnums' }, `Pedido ${formatNumber(l.ordered)} · Entregado ${formatNumber(l.delivered)} · `, h('b', { class: l.pending ? 'warn' : 'ok' }, `Pendiente ${formatNumber(l.pending)}`))))),
+    d.remisiones.length ? h('ul', { class: 'plain linked' }, d.remisiones.map((r) => h('li', {},
+      h('a', { href: `#/remision/${r.id}`, 'data-remision': r.number }, `${r.number} · ${formatDate(r.date)}`), h('span', { class: 'muted' }, ` ${remisionStatusLabel(r.status)}`)))) : h('p', { class: 'muted' }, 'Aún no hay remisiones.'));
+}
+
+/** Historial: quién creó, modificó, envió, aprobó o convirtió la cotización, y cuándo. Lo más reciente primero. */
+function historySection(quote) {
+  const events = [...(quote.history || [])].reverse();
+  return h('section', { class: 'block', 'data-testid': 'history' },
+    h('h3', {}, 'Historial'),
+    events.length
+      ? h('ul', { class: 'plain timeline' }, events.map((e) => h('li', { 'data-action-type': e.action },
+          h('b', {}, e.text), h('span', { class: 'muted' }, `${e.by} · ${formatDateTime(e.at)}`))))
+      : h('p', { class: 'muted' }, 'Esta cotización es anterior al historial; los cambios nuevos quedarán registrados.'));
 }

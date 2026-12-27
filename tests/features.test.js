@@ -5,12 +5,13 @@ import * as editor from '../src/ui/screens/quoteEditor.js';
 import * as company from '../src/ui/screens/company.js';
 import * as home from '../src/ui/screens/home.js';
 import { closeSheet } from '../src/ui/sheet.js';
+import { seedQuote } from './helpers.js';
 
 const mount = (el) => { document.body.replaceChildren(el); return el; };
 const type = (root, name, value) => { const el = root.querySelector(`[name="${name}"]`); el.value = value; el.dispatchEvent(new Event('input', { bubbles: true })); };
 const submit = (form) => form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
 const today = () => new Date().toISOString().slice(0, 10);
-const mk = (name, extra = {}) => saveQuote({ date: today(), validDays: 15, paymentTerms: '', seller: '', notes: '',
+const mk = (name, extra = {}) => seedQuote({ date: today(), validDays: 15, paymentTerms: '', seller: '', notes: '',
   client: { name, nit: '', city: '', address: '', phone: '', email: '' },
   items: [{ ref: '', description: 'x', unit: 'UND', qty: 1, unitPrice: 10000, discountPct: 0, ivaPct: 19 }], ...extra });
 
@@ -29,9 +30,11 @@ describe('estado de las cotizaciones', () => {
   it('cambia el estado desde la hoja de acciones', () => {
     const q = mk('A');
     const root = mount(quotes.render());
-    root.querySelector('li.qitem button').click();
-    document.querySelector('.sheet [data-action="status"]').click();
-    document.querySelector('.sheet [data-action="status-approved"]').click();
+    const pick = (a) => document.querySelector(`.sheet [data-action="${a}"]`).click();
+    // Borrador → Enviada → Aprobada: el camino permitido, un paso a la vez
+    root.querySelector('li.qitem button').click(); pick('status'); pick('status-sent');
+    expect(getQuote(q.id).status).toBe('sent');
+    root.querySelector('li.qitem button').click(); pick('status'); pick('status-approved');
     expect(getQuote(q.id).status).toBe('approved');
     expect(root.querySelector('.status.s-approved')).not.toBeNull();
   });

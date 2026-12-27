@@ -7,18 +7,19 @@ const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', '
 const monthLabel = (key) => { const [y, m] = key.split('-'); return `${MONTHS[Number(m) - 1]} ${y}`; };
 
 const cot = (n) => (n === 1 ? '1 cotización' : `${n} cotizaciones`);
-const kpi = (label, value, testid) => h('div', { class: 'card stat' }, h('span', { class: 'muted' }, label), h('b', { 'data-t': testid }, value));
+const kpi = (label, value, testid) => h('div', { class: 'stat' }, h('span', { class: 'muted' }, label), h('b', { 'data-t': testid }, value));
 
 /** Fila con barra proporcional al máximo de la lista. */
 function barRow(label, sub, value, max, text, i = 0) {
   const pct = max > 0 ? Math.max(2, Math.round((value / max) * 100)) : 0;
   return h('div', { class: 'barrow' },
-    h('div', { class: 'row between' }, h('span', { class: 'barlabel' }, label), h('b', {}, text)),
+    h('div', { class: 'row between top' }, h('span', { class: 'barlabel', title: label }, label), h('b', {}, text)),
     h('div', { class: 'bar', role: 'presentation' }, h('i', { style: `width:${value > 0 ? pct : 0}%;--i:${i}` })),
     sub && h('span', { class: 'muted' }, sub));
 }
 
-const section = (title, ...children) => h('section', { class: 'card stack' }, h('h3', {}, title), ...children);
+// Los reportes son bloques separados por divisores, no tarjetas.
+const section = (title, ...children) => h('section', { class: 'block' }, h('h3', {}, title), ...children);
 const none = (text) => h('p', { class: 'muted' }, text);
 
 export function render() {
@@ -40,7 +41,7 @@ export function render() {
     const empty = q.count === 0;
 
     content.replaceChildren(
-      h('div', { class: 'stats two' },
+      h('div', { class: 'stats' },
         kpi('Cotizado', formatCOP(q.value), 'quoted'),
         kpi('Aprobado', formatCOP(q.byStatus.approved.value), 'approved'),
         kpi('Tasa de aprobación', q.approvalRate == null ? '—' : `${Math.round(q.approvalRate * 100)} %`, 'rate'),

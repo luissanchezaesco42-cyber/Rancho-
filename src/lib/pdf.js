@@ -2,7 +2,7 @@ import autoTable from 'jspdf-autotable';
 import { calcLine, calcQuote, toNumber } from './totals.js';
 import { numberToWords } from './numberToWords.js';
 import { formatCOP, formatDate, addDays, formatNumber } from './format.js';
-import { INK, LINE, M, newDoc, drawHeader, drawClientBlock, drawMetaRow, drawTotals, drawNotes, drawSignature, drawAttachments, drawFooters } from './pdfParts.js';
+import { INK, LINE, M, newDoc, drawHeader, drawClientBlock, drawMetaRow, drawTotals, drawNotes, drawSignature, drawAcceptance, drawAttachments, drawFooters } from './pdfParts.js';
 
 export const quotePdfFileName = (quote) => `${quote.number}.pdf`;
 
@@ -51,7 +51,8 @@ export function buildQuotePdf(quote, company, options = {}) {
   doc.setFont('helvetica', 'bold').setFontSize(9).text('SON:', M, y);
   doc.setFont('helvetica', 'normal').text(numberToWords(t.total), M + 10, y, { maxWidth: 170 });
   y = drawNotes(doc, 'OBSERVACIONES:', quote.notes, y + 9);
-  drawSignature(doc, company, y);
+  y = drawSignature(doc, company, y);
+  drawAcceptance(doc, y);
   drawAttachments(doc, quote.attachments);
 
   drawFooters(doc, 'Esta cotización no constituye factura de venta. Precios sujetos a cambio después de la fecha de vigencia.', quote.number);
