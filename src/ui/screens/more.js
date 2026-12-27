@@ -4,13 +4,15 @@ import { todayISO } from '../../lib/format.js';
 import { shareBackup } from '../../lib/share.js';
 import { navigate } from '../nav.js';
 import { toast } from '../toast.js';
+import { statusLine } from './account.js';
+import { getStatus } from '../../lib/sync/index.js';
 
 const VERSION = typeof __VERSION__ === 'undefined' ? '' : __VERSION__;
 const BUILD = typeof __BUILD__ === 'undefined' || __BUILD__ === 'desarrollo' ? '' : __BUILD__;
 /** "Cotizador · versión 1.0 · compilación 15" (sin la compilación cuando se corre en desarrollo). */
 export const versionText = () => ['Cotizador', VERSION && `versión ${VERSION}`, BUILD].filter(Boolean).join(' · ');
 
-const row = (ic, label, hash) => h('a', { class: 'row-link', href: hash }, icon(ic), h('span', { class: 'grow' }, label), icon('chevron'));
+const row = (ic, label, hash, detail) => h('a', { class: 'row-link', href: hash }, icon(ic), h('span', { class: 'grow' }, label, detail && h('small', { class: 'muted rowdetail' }, detail)), icon('chevron'));
 
 export function render() {
   const status = h('p', { class: 'muted center', role: 'status' });
@@ -33,7 +35,8 @@ export function render() {
     h('div', { class: 'group' },
       row('products', 'Productos', '#/products'),
       row('chart', 'Reportes', '#/reports'),
-      row('company', 'Mi empresa (datos, logo y firma)', '#/company')),
+      row('company', 'Mi empresa (datos, logo y firma)', '#/company'),
+      row('company', 'Cuenta y sincronización', '#/account', statusLine(getStatus()))),
     h('h3', {}, 'Tus datos'),
     h('div', { class: 'group' },
       h('button', { type: 'button', class: 'row-link', 'data-action': 'backup', onClick: async () => { await shareBackup(exportAll(), `cotizador-copia-${todayISO()}.json`); status.textContent = 'Copia de seguridad lista.'; toast('Copia de seguridad lista'); } },

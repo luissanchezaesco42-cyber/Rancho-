@@ -22,7 +22,11 @@ function read(key, fallback) {
     return fallback;
   }
 }
-function write(key, value) {
+const writeListeners = new Set();
+/** Avisa cada vez que la app guarda datos (lo usa la sincronización). Devuelve la función para dejar de escuchar. */
+export const onStoreWrite = (fn) => { writeListeners.add(fn); return () => writeListeners.delete(fn); };
+
+function write(key, value, silent = false) {
   try {
     localStorage.setItem(P + key, JSON.stringify(value));
   } catch (e) {
@@ -31,8 +35,17 @@ function write(key, value) {
     }
     throw e;
   }
+  if (!silent) for (const fn of writeListeners) { try { fn(key); } catch { /* la sincronización nunca debe impedir guardar */ } }
 }
 const newId = () => crypto.randomUUID();
+
+/** Acceso para el motor de sincronización: escribe sin volver a avisar y guarda su propio estado aparte. */
+export const syncStorage = {
+  get: (key) => read(key, key === 'company' ? {} : key === 'counter' || key === 'remCounter' ? 0 : []),
+  set: (key, value) => write(key, value, true),
+  loadMeta: () => read('sync', null),
+  saveMeta: (meta) => write('sync', meta, true),
+};
 
 export const defaultCompany = () => ({
   name: '', nit: '', address: '', city: '', phone: '', email: '',

@@ -409,3 +409,5 @@ label.btn.is-disabled { opacity: .5; pointer-events: none; }
 .home .qdate { display: none; }
 .stats .stat > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .barlabel { cursor: pointer; } .barlabel.open { display: block; -webkit-line-clamp: unset; overflow: visible; }
+
+.rowdetail { display: block; font-weight: 400; margin-top: 2px; }

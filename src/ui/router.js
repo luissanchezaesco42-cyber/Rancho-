@@ -1,4 +1,4 @@
-const SIMPLE = ['quotes', 'remisiones', 'clients', 'products', 'company', 'more', 'reports'];
+const SIMPLE = ['quotes', 'remisiones', 'clients', 'products', 'company', 'account', 'more', 'reports'];
 
 export function matchRoute(hash) {
   const parts = String(hash || '').replace(/^#\/?/, '').split('/').filter(Boolean);
@@ -19,6 +19,7 @@ export function parentHash(name) {
     case 'client': return '#/clients';
     case 'products':
     case 'company':
+    case 'account':
     case 'reports': return '#/more';
     case 'quotes':
     case 'remisiones':
@@ -29,7 +30,7 @@ export function parentHash(name) {
 }
 
 // Profundidad: las pantallas de la barra de pestañas son hermanas (0); las que se abren desde ellas, un nivel más (1).
-const DEPTH = { home: 0, quotes: 0, remisiones: 0, clients: 0, more: 0, quote: 1, remision: 1, client: 1, products: 1, company: 1, reports: 1 };
+const DEPTH = { home: 0, quotes: 0, remisiones: 0, clients: 0, more: 0, quote: 1, remision: 1, client: 1, products: 1, company: 1, account: 1, reports: 1 };
 
 /** 'forward' al entrar a un nivel más profundo, 'back' al salir, 'fade' entre hermanas, 'none' en la primera pantalla. */
 export function navDirection(prev, next) {

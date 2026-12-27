@@ -15,6 +15,7 @@
     "@capacitor/filesystem": "^8.1.5",
     "@capacitor/share": "^8.0.3",
     "@fontsource/ibm-plex-sans": "^6.0.0",
+    "firebase": "^13.5.1",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9"
   },

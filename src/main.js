@@ -18,8 +18,10 @@ import * as products from './ui/screens/products.js';
 import * as company from './ui/screens/company.js';
 import * as more from './ui/screens/more.js';
 import * as client from './ui/screens/client.js';
+import * as account from './ui/screens/account.js';
+import { initSync } from './lib/sync/index.js';
 
-const screens = { home, quotes, quote, remisiones, remision, client, clients, products, company, more, reports };
+const screens = { home, quotes, quote, remisiones, remision, client, clients, products, company, account, more, reports };
 
 // Barra de pestañas (celular): [ruta, etiqueta, icono]
 const TABS = [['home', 'Inicio', 'home'], ['quotes', 'Cotizaciones', 'quotes'], ['remisiones', 'Remisiones', 'truck'], ['clients', 'Clientes', 'clients'], ['more', 'Más', 'more']];
@@ -28,11 +30,11 @@ const SIDEBAR = [
   ['home', 'Inicio', 'home'], ['quotes', 'Cotizaciones', 'quotes'], ['remisiones', 'Remisiones', 'truck'], ['clients', 'Clientes', 'clients'],
   ['products', 'Productos', 'products'], ['reports', 'Reportes', 'chart'], ['company', 'Empresa', 'company'],
 ];
-const TITLES = { home: 'Cotizador', quotes: 'Cotizaciones', remisiones: 'Remisiones', clients: 'Clientes', products: 'Productos', company: 'Mi empresa', more: 'Más', reports: 'Reportes' };
+const TITLES = { home: 'Cotizador', quotes: 'Cotizaciones', remisiones: 'Remisiones', clients: 'Clientes', products: 'Productos', company: 'Mi empresa', account: 'Cuenta y sincronización', more: 'Más', reports: 'Reportes' };
 // Pantallas que muestran la flecha "atrás" (las de la barra de pestañas no)
-const BACK = ['quote', 'remision', 'client', 'company', 'products', 'reports'];
+const BACK = ['quote', 'remision', 'client', 'company', 'account', 'products', 'reports'];
 // Qué pestaña se ilumina en cada pantalla
-const TAB_OF = { quote: 'quotes', remision: 'remisiones', client: 'clients', company: 'more', products: 'more', reports: 'more' };
+const TAB_OF = { quote: 'quotes', remision: 'remisiones', client: 'clients', company: 'more', account: 'more', products: 'more', reports: 'more' };
 // Qué entrada se ilumina en el menú lateral (PC)
 // Solo se muestra el número de compilación de las versiones reales, nunca "desarrollo".
 const buildText = typeof __BUILD__ === 'undefined' || __BUILD__ === 'desarrollo' ? '' : __BUILD__;
@@ -49,7 +51,8 @@ const link = (hash, cls, ...children) => h('a', { href: hash, class: cls, onClic
 let lastName = null;
 let enterTimer = null;
 
-function mount() {
+function mount(refresh = false) {
+  const scrollY = refresh ? window.scrollY : 0;
   const route = matchRoute(location.hash);
   const { name, params } = route;
   setGuard(null);
@@ -57,7 +60,7 @@ function mount() {
   const activeTab = TAB_OF[name] || name;
   const showBack = BACK.includes(name);
   const brand = loadCompany().name;
-  const dir = navDirection(lastName, name);
+  const dir = refresh ? 'none' : navDirection(lastName, name);
   lastName = name;
 
   document.getElementById('app').replaceChildren(
@@ -79,9 +82,15 @@ function mount() {
   clearTimeout(enterTimer);
   const main = document.querySelector('.main');
   enterTimer = setTimeout(() => main?.classList.remove('enter-fade', 'enter-forward', 'enter-back'), 450);
-  window.scrollTo?.(0, 0);
+  window.scrollTo?.(0, scrollY);
 }
 
-window.addEventListener('hashchange', mount);
+window.addEventListener('hashchange', () => mount());
+// Cambios que llegan de otro dispositivo: se redibuja solo donde no se está escribiendo (los formularios no se tocan).
+window.addEventListener('cotizador:data', () => {
+  const { name } = matchRoute(location.hash);
+  if (!['quote', 'remision', 'company', 'account'].includes(name)) mount(true);
+});
 installBackHandler(() => matchRoute(location.hash).name);
 mount();
+initSync();
