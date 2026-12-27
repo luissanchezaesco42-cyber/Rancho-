@@ -58,6 +58,6 @@ export function icon(name) {
   span.className = 'icon';
   span.setAttribute('aria-hidden', 'true');
   const paths = (ICONS[name] || []).map((d) => `<path d="${d}"/>`).join('');
-  span.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+  span.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
   return span;
 }

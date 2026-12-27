@@ -4,7 +4,7 @@ import { todayISO } from '../../lib/format.js';
 import { shareBackup } from '../../lib/share.js';
 import { navigate } from '../nav.js';
 
-const row = (ic, label, hash) => h('a', { class: 'card row-link', href: hash }, icon(ic), h('span', { class: 'grow' }, label), icon('chevron'));
+const row = (ic, label, hash) => h('a', { class: 'row-link', href: hash }, icon(ic), h('span', { class: 'grow' }, label), icon('chevron'));
 
 export function render() {
   const status = h('p', { class: 'muted center', role: 'status' });
@@ -23,14 +23,16 @@ export function render() {
   };
 
   return h('div', { class: 'stack' },
-    row('products', 'Productos', '#/products'),
-    row('chart', 'Reportes', '#/reports'),
-    row('company', 'Mi empresa (datos, logo y firma)', '#/company'),
+    h('div', { class: 'group' },
+      row('products', 'Productos', '#/products'),
+      row('chart', 'Reportes', '#/reports'),
+      row('company', 'Mi empresa (datos, logo y firma)', '#/company')),
     h('h3', {}, 'Tus datos'),
-    h('button', { type: 'button', class: 'card row-link', 'data-action': 'backup', onClick: async () => { await shareBackup(exportAll(), `cotizador-copia-${todayISO()}.json`); status.textContent = 'Copia de seguridad lista.'; } },
-      icon('download'), h('span', { class: 'grow' }, 'Guardar copia de seguridad'), icon('chevron')),
-    h('label', { class: 'card row-link' }, icon('upload'), h('span', { class: 'grow' }, 'Restaurar copia de seguridad'), icon('chevron'),
-      h('input', { type: 'file', accept: 'application/json,.json', 'data-action': 'restore', class: 'visually-hidden', onChange: restore })),
+    h('div', { class: 'group' },
+      h('button', { type: 'button', class: 'row-link', 'data-action': 'backup', onClick: async () => { await shareBackup(exportAll(), `cotizador-copia-${todayISO()}.json`); status.textContent = 'Copia de seguridad lista.'; } },
+        icon('download'), h('span', { class: 'grow' }, 'Guardar copia de seguridad'), icon('chevron')),
+      h('label', { class: 'row-link' }, icon('upload'), h('span', { class: 'grow' }, 'Restaurar copia de seguridad'), icon('chevron'),
+        h('input', { type: 'file', accept: 'application/json,.json', 'data-action': 'restore', class: 'visually-hidden', onChange: restore }))),
     status,
     h('p', { class: 'muted center', 'data-testid': 'build' }, `Cotizador · versión de pruebas · ${typeof __BUILD__ === 'undefined' ? 'desarrollo' : __BUILD__}`),
   );

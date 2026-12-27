@@ -1,3 +1,6 @@
+import '@fontsource/ibm-plex-sans/latin-400.css';
+import '@fontsource/ibm-plex-sans/latin-500.css';
+import '@fontsource/ibm-plex-sans/latin-600.css';
 import './styles.css';
 import { h, icon } from './ui/dom.js';
 import { matchRoute, navDirection } from './ui/router.js';
@@ -56,7 +59,7 @@ function mount() {
   document.getElementById('app').replaceChildren(
     h('div', { class: `shell${name === 'quote' || name === 'remision' ? ' editing' : ''}` },
       h('aside', { class: 'sidebar' },
-        h('div', { class: 'brand' }, 'Cotizador'),
+        h('div', { class: 'brand' }, h('span', { class: 'brand-mark' }, icon('quotes')), 'Cotizador'),
         SIDEBAR.map(([key, label, ic]) => link(`#/${key}`, key === (SIDE_OF[name] || name) ? 'side-item active' : 'side-item', icon(ic), h('span', {}, label))),
         h('div', { class: 'side-foot muted' }, brand, h('div', {}, typeof __BUILD__ === 'undefined' ? 'desarrollo' : __BUILD__))),
       h('div', { class: 'content' },

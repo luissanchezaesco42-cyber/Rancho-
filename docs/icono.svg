@@ -1,0 +1,10 @@
+<!-- Ícono de Cotizador (adaptive icon, lienzo 108×108; el contenido cabe en la zona segura de 66×66).
+     Fondo: pizarra #2B303A · Hoja: #F3F1EC · Líneas: cobre #D2682A -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <rect width="108" height="108" fill="#2B303A"/>
+  <path d="M41 31h19l11 11v32a4 4 0 0 1-4 4H41a4 4 0 0 1-4-4V35a4 4 0 0 1 4-4z" fill="#F3F1EC"/>
+  <path d="M60 31v8a3 3 0 0 0 3 3h8z" fill="#D8D3C8"/>
+  <rect x="43" y="50" width="22" height="3.6" rx="1.8" fill="#D2682A"/>
+  <rect x="43" y="58" width="22" height="3.6" rx="1.8" fill="#D2682A"/>
+  <rect x="43" y="66" width="12" height="3.6" rx="1.8" fill="#D2682A"/>
+</svg>

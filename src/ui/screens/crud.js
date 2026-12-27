@@ -1,7 +1,6 @@
 import { h, icon, field, formData } from '../dom.js';
 import { openPanel, closeSheet } from '../sheet.js';
 import { takeFlash } from '../nav.js';
-import { initials } from '../cards.js';
 
 /**
  * Pantalla genérica de lista + formulario en un panel (se abre con el botón "+" flotante).
@@ -65,7 +64,6 @@ export function crudScreen(cfg) {
     list.replaceChildren(...(items.length
       ? items.map((it) => {
           const card = h('button', { type: 'button', class: `qcard${it.id === flash ? ' flash' : ''}`, 'data-id': it.id, onClick: () => openForm(it) },
-            h('span', { class: 'avatar' }, initials(cfg.title(it))),
             h('span', { class: 'qinfo' }, h('strong', {}, cfg.title(it)), h('span', { class: 'muted' }, cfg.subtitle(it))),
             cfg.right ? h('b', { class: 'qamount' }, cfg.right(it)) : icon('chevron'));
           return h('li', { class: 'qitem' }, card);

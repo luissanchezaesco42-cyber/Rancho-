@@ -36,7 +36,7 @@ export function render() {
   const search = h('input', { class: 'search grow', type: 'search', placeholder: 'Buscar por número o cliente…', value: '', onInput: (e) => { query = e.target.value; paint(); } });
   const chips = [['all', 'Todas'], ...STATUSES].map(([key, label]) => ({ key, label, el: h('button', { type: 'button', class: 'chip', 'data-status': key, onClick: () => { statusFilter = key; paint(); } }) }));
   const summary = h('p', { class: 'muted summary' });
-  const exportBtn = h('button', { type: 'button', class: 'btn ghost', 'data-action': 'export', onClick: () => shareCsv(quotesToCsv(shown), `cotizaciones-${todayISO()}.csv`) }, icon('download'), 'Exportar');
+  const exportBtn = h('button', { type: 'button', class: 'btn ghost small', 'data-action': 'export', onClick: () => shareCsv(quotesToCsv(shown), `cotizaciones-${todayISO()}.csv`) }, icon('download'), 'Exportar');
   const list = h('ul', { class: 'list' });
 
   const paint = () => {
