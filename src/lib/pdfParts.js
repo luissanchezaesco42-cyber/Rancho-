@@ -1,9 +1,11 @@
 import { jsPDF } from 'jspdf';
 import { formatCOP } from './format.js';
 
-export const INK = [31, 41, 55];
-export const ACCENT = [180, 83, 9];
-export const LINE = [156, 163, 175];
+// Misma paleta que la app (ver docs/diseno.md): tinta, cobre y línea fina cálida
+export const INK = [29, 32, 37];
+export const ACCENT = [178, 81, 27];
+export const LINE = [196, 192, 184];
+export const MUTED = [100, 106, 115];
 export const M = 12; // margen
 
 export function logoFormat(dataUrl) {
@@ -195,7 +197,7 @@ export function drawFooters(doc, note, number) {
   const pages = doc.getNumberOfPages();
   for (let p = 1; p <= pages; p++) {
     doc.setPage(p);
-    doc.setFont('helvetica', 'italic').setFontSize(7.5).setTextColor(107, 114, 128);
+    doc.setFont('helvetica', 'italic').setFontSize(7.5).setTextColor(...MUTED);
     doc.text(note, W / 2, H - 8, { align: 'center' });
     doc.text(`${number} · Página ${p} de ${pages}`, W / 2, H - 4.5, { align: 'center' });
   }

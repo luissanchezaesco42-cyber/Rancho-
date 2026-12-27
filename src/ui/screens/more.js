@@ -3,6 +3,7 @@ import { exportAll, importAll } from '../../lib/store.js';
 import { todayISO } from '../../lib/format.js';
 import { shareBackup } from '../../lib/share.js';
 import { navigate } from '../nav.js';
+import { toast } from '../toast.js';
 
 const row = (ic, label, hash) => h('a', { class: 'row-link', href: hash }, icon(ic), h('span', { class: 'grow' }, label), icon('chevron'));
 
@@ -17,6 +18,7 @@ export function render() {
       const r = await importAll(await file.text());
       status.textContent = `Copia restaurada: ${r.quotes} cotizaciones, ${r.clients} clientes, ${r.products} productos.`;
       navigate('#/home');
+      toast('Copia restaurada');
     } catch (err) {
       status.textContent = err.message;
     }
@@ -29,7 +31,7 @@ export function render() {
       row('company', 'Mi empresa (datos, logo y firma)', '#/company')),
     h('h3', {}, 'Tus datos'),
     h('div', { class: 'group' },
-      h('button', { type: 'button', class: 'row-link', 'data-action': 'backup', onClick: async () => { await shareBackup(exportAll(), `cotizador-copia-${todayISO()}.json`); status.textContent = 'Copia de seguridad lista.'; } },
+      h('button', { type: 'button', class: 'row-link', 'data-action': 'backup', onClick: async () => { await shareBackup(exportAll(), `cotizador-copia-${todayISO()}.json`); status.textContent = 'Copia de seguridad lista.'; toast('Copia de seguridad lista'); } },
         icon('download'), h('span', { class: 'grow' }, 'Guardar copia de seguridad'), icon('chevron')),
       h('label', { class: 'row-link' }, icon('upload'), h('span', { class: 'grow' }, 'Restaurar copia de seguridad'), icon('chevron'),
         h('input', { type: 'file', accept: 'application/json,.json', 'data-action': 'restore', class: 'visually-hidden', onChange: restore }))),

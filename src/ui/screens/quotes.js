@@ -6,7 +6,8 @@ import { quotesToCsv } from '../../lib/csv.js';
 import { shareQuotePdf, viewQuotePdf, emailQuote, shareCsv } from '../../lib/share.js';
 import { openSheet } from '../sheet.js';
 import { navigate, takeFlash } from '../nav.js';
-import { qcard } from '../cards.js';
+import { qcard, docTableHead } from '../cards.js';
+import { toast } from '../toast.js';
 
 export function render() {
   const root = h('div', { class: 'stack' });
@@ -17,7 +18,7 @@ export function render() {
 
   const chooseStatus = (x) => openSheet('Cambiar estado', STATUSES.map(([key, label]) => ({
     label: key === x.status ? `${label} ✓` : label, action: `status-${key}`, primary: key === x.status,
-    onClick: () => { setQuoteStatus(x.id, key); paint(); },
+    onClick: () => { setQuoteStatus(x.id, key); paint(); toast(`${x.number} marcada como ${label}`); },
   })));
 
   const actionsFor = (x) => openSheet(`${x.number} · ${x.client?.name || 'Sin cliente'}`, [
@@ -26,8 +27,8 @@ export function render() {
     { label: 'Enviar por correo', action: 'email', onClick: () => emailQuote(x, loadCompany()) },
     { label: `Estado: ${statusLabel(x.status)}`, action: 'status', onClick: () => chooseStatus(x) },
     { label: 'Editar', action: 'edit', onClick: () => navigate(`#/quote/${x.id}`) },
-    { label: 'Duplicar', action: 'duplicate', onClick: () => { flash = duplicateQuote(x.id).id; paint(); } },
-    { label: 'Eliminar', action: 'delete', danger: true, onClick: () => { if (confirm(`¿Eliminar ${x.number}?`)) { deleteQuote(x.id); paint(); } } },
+    { label: 'Duplicar', action: 'duplicate', onClick: () => { const copy = duplicateQuote(x.id); flash = copy.id; paint(); toast(`Se creó ${copy.number}`); } },
+    { label: 'Eliminar', action: 'delete', danger: true, onClick: () => { if (confirm(`¿Eliminar ${x.number}?`)) { deleteQuote(x.id); paint(); toast(`${x.number} eliminada`); } } },
     'divider',
     { label: 'Convertir en remisión', action: 'to-remision', onClick: () => navigate(`#/remision/from/${x.id}`) },
   ]);
@@ -42,11 +43,13 @@ export function render() {
   const paint = () => {
     const all = listQuotes();
     const q = query.toLowerCase();
-    shown = all.filter((x) => (statusFilter === 'all' || x.status === statusFilter) && `${x.number} ${x.client?.name || ''}`.toLowerCase().includes(q));
+    // Los contadores salen de lo que coincide con la búsqueda, para que siempre sumen lo que se ve.
+    const matching = all.filter((x) => `${x.number} ${x.client?.name || ''}`.toLowerCase().includes(q));
+    shown = matching.filter((x) => statusFilter === 'all' || x.status === statusFilter);
     const sum = shown.reduce((a, x) => a + calcQuote(x).total, 0);
     for (const c of chips) {
       c.el.className = `chip${statusFilter === c.key ? ' active' : ''}`;
-      c.el.textContent = `${c.label} ${c.key === 'all' ? all.length : all.filter((x) => x.status === c.key).length}`;
+      c.el.textContent = `${c.label} ${c.key === 'all' ? matching.length : matching.filter((x) => x.status === c.key).length}`;
     }
     summary.textContent = `${shown.length === 1 ? '1 cotización' : `${shown.length} cotizaciones`} · ${formatCOP(sum)}`;
     exportBtn.disabled = !shown.length;
@@ -61,9 +64,10 @@ export function render() {
   };
 
   root.append(
-    h('div', { class: 'row wrap filters' }, search),
+    h('div', { class: 'row wrap filters' }, search, h('a', { class: 'btn primary desk-only', href: '#/quote/new' }, icon('plus'), 'Nueva cotización')),
     h('div', { class: 'chips', role: 'tablist' }, ...chips.map((c) => c.el)),
     h('div', { class: 'row between' }, summary, exportBtn),
+    docTableHead('Valor'),
     list,
     h('a', { class: 'fab', href: '#/quote/new', 'aria-label': 'Nueva cotización' }, icon('plus'), h('span', {}, 'Nueva')),
   );

@@ -3,7 +3,7 @@ import { listClients, saveClient, deleteClient } from '../../lib/store.js';
 
 export function render() {
   return crudScreen({
-    noun: { new: 'Nuevo cliente', edit: 'Editar cliente' },
+    noun: { new: 'Nuevo cliente', edit: 'Editar cliente', saved: 'Cliente' },
     fabLabel: 'Nuevo',
     empty: { title: 'Aún no hay clientes', hint: 'Toca “Nuevo” para agregar el primero.' },
     searchPlaceholder: 'Buscar por nombre o NIT…',

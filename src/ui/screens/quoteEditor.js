@@ -4,6 +4,7 @@ import { calcLine, calcQuote, toNumber } from '../../lib/totals.js';
 import { formatCOP } from '../../lib/format.js';
 import { todayISO } from '../../lib/format.js';
 import { setGuard, navigate, setFlash } from '../nav.js';
+import { toast } from '../toast.js';
 import { saveQuote, getQuote, listClients, listProducts, loadCompany, STATUSES, MAX_ATTACHMENTS } from '../../lib/store.js';
 
 const emptyItem = (iva) => ({ ref: '', description: '', unit: 'UND', qty: 1, unitPrice: 0, discountPct: 0, ivaPct: iva });
@@ -23,6 +24,8 @@ export function render({ id } = {}) {
 
   let dirty = false;
   setGuard(() => !dirty || confirm('¿Descartar los cambios sin guardar?'));
+  const isFuture = (d) => d > todayISO();
+  const dateHint = h('span', { class: 'hint', 'data-testid': 'date-hint', hidden: !isFuture(q.date) }, 'La fecha es posterior a hoy.');
   const barTotal = h('b', { 'data-t': 'bar-total' });
   const totalsBox = h('div', { class: 'card totals', 'data-testid': 'totals' });
   const itemsBox = h('div', { class: 'items' });
@@ -146,14 +149,15 @@ export function render({ id } = {}) {
       q.items = q.items.map((it) => ({
         ...it, qty: toNumber(it.qty), unitPrice: toNumber(it.unitPrice), discountPct: Math.min(100, toNumber(it.discountPct)), ivaPct: toNumber(it.ivaPct),
       }));
-      let savedId;
+      let saved;
       try {
-        savedId = saveQuote(q).id;
+        saved = saveQuote(q);
       } catch (err) {
         alert(err.message);
         return;
       }
-      setFlash(savedId);
+      setFlash(saved.id);
+      toast(existing ? `${saved.number}: cambios guardados` : `Cotización ${saved.number} guardada`);
       dirty = false;
       setGuard(null);
       location.hash = '#/quotes';
@@ -165,7 +169,7 @@ export function render({ id } = {}) {
       clientField('Nombre o razón social', 'name'), clientField('NIT / Cédula', 'nit'), clientField('Ciudad', 'city'),
       clientField('Dirección', 'address'), clientField('Teléfono', 'phone', { inputmode: 'tel' }), clientField('Correo', 'email', { inputmode: 'email', autocapitalize: 'none' })),
     h('section', { class: 'card form' }, h('h3', {}, 'Condiciones'),
-      h('label', { class: 'field' }, h('span', {}, 'Fecha'), h('input', { type: 'date', name: 'date', value: q.date, onInput: (e) => { q.date = e.target.value || todayISO(); } })),
+      h('label', { class: 'field' }, h('span', {}, 'Fecha'), h('input', { type: 'date', name: 'date', value: q.date, onInput: (e) => { q.date = e.target.value || todayISO(); dateHint.hidden = !isFuture(q.date); } }), dateHint),
       h('label', { class: 'field' }, h('span', {}, 'Validez (días)'), h('input', { name: 'validDays', inputmode: 'numeric', value: q.validDays, onInput: (e) => { q.validDays = e.target.value; } })),
       h('label', { class: 'field' }, h('span', {}, 'Forma de pago'), h('input', { name: 'paymentTerms', value: q.paymentTerms, onInput: (e) => { q.paymentTerms = e.target.value; } })),
       h('label', { class: 'field' }, h('span', {}, 'Vendedor'), h('input', { name: 'seller', value: q.seller, onInput: (e) => { q.seller = e.target.value; } })),

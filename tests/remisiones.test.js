@@ -144,7 +144,7 @@ describe('inicio y empresa con remisiones', () => {
     rem('A'); rem('B', { status: 'delivered' }); rem('C', { date: '2020-01-01' });
     const root = mount(home.render());
     expect(root.querySelector('[data-t="rem-month"]').textContent).toBe('2');
-    expect(root.querySelector('[data-t="rem-pending"]').textContent).toBe('2');
+    expect(root.querySelector('[data-t="rem-pending"]').textContent).toBe('2 remisiones');
     expect(root.querySelector('a[href="#/remision/new"]')).not.toBeNull();
     expect(root.querySelector('a[href="#/reports"]')).not.toBeNull();
     expect(root.textContent).toContain('REM-0003');

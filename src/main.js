@@ -33,6 +33,8 @@ const BACK = ['quote', 'remision', 'company', 'products', 'reports'];
 // Qué pestaña se ilumina en cada pantalla
 const TAB_OF = { quote: 'quotes', remision: 'remisiones', company: 'more', products: 'more', reports: 'more' };
 // Qué entrada se ilumina en el menú lateral (PC)
+// Solo se muestra el número de compilación de las versiones reales, nunca "desarrollo".
+const buildText = typeof __BUILD__ === 'undefined' || __BUILD__ === 'desarrollo' ? '' : __BUILD__;
 const SIDE_OF = { quote: 'quotes', remision: 'remisiones' };
 
 const titleFor = ({ name, params }) => {
@@ -61,7 +63,7 @@ function mount() {
       h('aside', { class: 'sidebar' },
         h('div', { class: 'brand' }, h('span', { class: 'brand-mark' }, icon('quotes')), 'Cotizador'),
         SIDEBAR.map(([key, label, ic]) => link(`#/${key}`, key === (SIDE_OF[name] || name) ? 'side-item active' : 'side-item', icon(ic), h('span', {}, label))),
-        h('div', { class: 'side-foot muted' }, brand, h('div', {}, typeof __BUILD__ === 'undefined' ? 'desarrollo' : __BUILD__))),
+        h('div', { class: 'side-foot muted' }, brand, buildText && h('div', {}, buildText))),
       h('div', { class: 'content' },
         h('header', { class: 'appbar' },
           showBack && h('button', { class: 'iconbtn', type: 'button', 'aria-label': 'Atrás', onClick: () => goBack(name) }, icon('back')),

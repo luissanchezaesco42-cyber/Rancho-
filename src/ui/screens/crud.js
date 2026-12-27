@@ -1,6 +1,7 @@
 import { h, icon, field, formData } from '../dom.js';
 import { openPanel, closeSheet } from '../sheet.js';
 import { takeFlash } from '../nav.js';
+import { toast } from '../toast.js';
 
 /**
  * Pantalla genérica de lista + formulario en un panel (se abre con el botón "+" flotante).
@@ -31,6 +32,7 @@ export function crudScreen(cfg) {
         for (const f of cfg.fields) if (f.number) d[f.name] = Number(String(d[f.name]).replace(',', '.')) || 0;
         try {
           flash = cfg.save({ ...(editing || {}), ...d })?.id || null;
+          toast(editing ? 'Cambios guardados' : `${cfg.noun.saved} guardado`);
         } catch (err) {
           error.textContent = err.message;
           error.hidden = false;
@@ -46,7 +48,7 @@ export function crudScreen(cfg) {
         h('button', { class: 'btn primary grow', type: 'submit', 'data-action': 'save' }, 'Guardar'),
         h('button', { class: 'btn ghost', type: 'button', 'data-action': 'cancel', onClick: () => closeSheet() }, 'Cancelar')),
       editing && h('button', { class: 'btn danger', type: 'button', 'data-action': 'delete', onClick: () => {
-        if (confirm('¿Eliminar?')) { cfg.remove(editing.id); closeSheet(); paint(); }
+        if (confirm('¿Eliminar?')) { cfg.remove(editing.id); closeSheet(); paint(); toast(`${cfg.noun.saved} eliminado`); }
       } }, 'Eliminar'));
     openPanel(editing ? cfg.noun.edit : cfg.noun.new, form);
     if (!editing) form.querySelector('input')?.focus();

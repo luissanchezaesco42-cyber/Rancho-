@@ -28,3 +28,10 @@ export function todayISO() {
   const pad = (x) => String(x).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
+
+const MONTHS_ES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+/** '2026-12-27' → 'diciembre de 2026' */
+export function monthLabel(iso) {
+  const [y, m] = iso.split('-').map(Number);
+  return `${MONTHS_ES[m - 1]} de ${y}`;
+}

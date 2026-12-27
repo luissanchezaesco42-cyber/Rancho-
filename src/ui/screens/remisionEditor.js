@@ -2,6 +2,7 @@ import { h, scrollIntoViewSoon } from '../dom.js';
 import { calcLine, calcQuote, toNumber } from '../../lib/totals.js';
 import { formatCOP, formatNumber, todayISO } from '../../lib/format.js';
 import { setGuard, setFlash } from '../nav.js';
+import { toast } from '../toast.js';
 import { saveRemision, getRemision, remisionFromQuote, listClients, listProducts, loadCompany, REMISION_STATUSES } from '../../lib/store.js';
 
 const emptyItem = (iva) => ({ ref: '', description: '', unit: 'UND', qty: 1, unitPrice: 0, discountPct: 0, ivaPct: iva });
@@ -19,6 +20,8 @@ export function render({ id, from } = {}) {
 
   let dirty = !!fromQuote; // una remisión creada desde una cotización ya tiene datos por guardar
   setGuard(() => !dirty || confirm('¿Descartar los cambios sin guardar?'));
+  const isFuture = (d) => d > todayISO();
+  const dateHint = h('span', { class: 'hint', 'data-testid': 'date-hint', hidden: !isFuture(r.date) }, 'La fecha es posterior a hoy.');
   const barInfo = h('b', { 'data-t': 'bar-info' });
   const totalsBox = h('div', { class: 'card totals', 'data-testid': 'totals' });
   const itemsBox = h('div', { class: 'items' });
@@ -77,14 +80,15 @@ export function render({ id, from } = {}) {
     onSubmit: (e) => {
       e.preventDefault();
       r.items = r.items.map((it) => ({ ...it, qty: toNumber(it.qty), unitPrice: toNumber(it.unitPrice), discountPct: Math.min(100, toNumber(it.discountPct)), ivaPct: toNumber(it.ivaPct) }));
-      let savedId;
+      let saved;
       try {
-        savedId = saveRemision(r).id;
+        saved = saveRemision(r);
       } catch (err) {
         alert(err.message);
         return;
       }
-      setFlash(savedId);
+      setFlash(saved.id);
+      toast(existing ? `${saved.number}: cambios guardados` : `Remisión ${saved.number} guardada`);
       dirty = false;
       setGuard(null);
       location.hash = '#/remisiones';
@@ -96,7 +100,7 @@ export function render({ id, from } = {}) {
       clientField('Nombre o razón social', 'name'), clientField('NIT / Cédula', 'nit'), clientField('Ciudad', 'city'),
       clientField('Dirección', 'address'), clientField('Teléfono', 'phone', { inputmode: 'tel' })),
     h('section', { class: 'card form' }, h('h3', {}, 'Entrega'),
-      h('label', { class: 'field' }, h('span', {}, 'Fecha'), h('input', { type: 'date', name: 'date', value: r.date, onInput: (e) => { r.date = e.target.value || todayISO(); } })),
+      h('label', { class: 'field' }, h('span', {}, 'Fecha'), h('input', { type: 'date', name: 'date', value: r.date, onInput: (e) => { r.date = e.target.value || todayISO(); dateHint.hidden = !isFuture(r.date); } }), dateHint),
       detail('Dirección de entrega', 'deliveryAddress'), detail('Orden de compra', 'purchaseOrder'), detail('Despachado por', 'dispatchedBy'), detail('Transporte / placa', 'vehicle'),
       h('label', { class: 'field' }, h('span', {}, 'Estado'),
         h('select', { name: 'status', onChange: (e) => { r.status = e.target.value; } },

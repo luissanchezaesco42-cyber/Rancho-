@@ -4,7 +4,7 @@ import { formatCOP } from '../../lib/format.js';
 
 export function render() {
   return crudScreen({
-    noun: { new: 'Nuevo producto', edit: 'Editar producto' },
+    noun: { new: 'Nuevo producto', edit: 'Editar producto', saved: 'Producto' },
     fabLabel: 'Nuevo',
     empty: { title: 'Aún no hay productos', hint: 'Toca “Nuevo” para agregar el primero.' },
     searchPlaceholder: 'Buscar por referencia o descripción…',
