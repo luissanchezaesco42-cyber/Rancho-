@@ -1,4 +1,5 @@
 import { todayISO } from './format.js';
+import { RUT } from './brand.js';
 import { transitionError, NEW_QUOTE_STATUSES, activeRemisiones, conversionState, quoteDelivery, findClientDuplicate, findProductDuplicate } from './workflow.js';
 
 const P = 'cotizador.';
@@ -38,9 +39,12 @@ export const defaultCompany = () => ({
   logoDataUrl: null, signatureDataUrl: null, defaultIva: 19, quotePrefix: 'COT', remisionPrefix: 'REM', operator: '',
 });
 
+/** Empresa guardada sobre los valores por defecto; lo vacío se completa con los datos del RUT. */
 export function loadCompany() {
   const c = read('company', {});
-  return { ...defaultCompany(), ...(typeof c === 'object' && !Array.isArray(c) ? c : {}) };
+  const merged = { ...defaultCompany(), ...(typeof c === 'object' && !Array.isArray(c) ? c : {}) };
+  for (const key of Object.keys(RUT)) if (!String(merged[key] ?? '').trim()) merged[key] = RUT[key];
+  return merged;
 }
 export function saveCompany(c) {
   write('company', c);

@@ -24,7 +24,7 @@ export function render() {
 
   const period = monthLabel(todayISO());
   return h('div', { class: 'stack home' },
-    !company.name && h('a', { class: 'card notice', href: '#/company' }, h('b', {}, 'Completa los datos de tu empresa'), h('span', { class: 'muted' }, 'Aparecerán en el encabezado de tus cotizaciones y remisiones.')),
+    !(company.address || company.phone || company.email) && h('a', { class: 'card notice', href: '#/company' }, h('b', {}, 'Completa los datos de tu empresa'), h('span', { class: 'muted' }, 'Faltan la dirección y el teléfono, que salen en el encabezado de tus cotizaciones y remisiones.')),
     h('div', { class: 'home-head' }, company.name && h('strong', {}, company.name), h('span', { class: 'muted' }, `Resumen de ${period}`)),
     h('section', { class: 'card hero' },
       h('span', { class: 'hero-label' }, `Cotizado en ${period.split(' de ')[0]}`),
