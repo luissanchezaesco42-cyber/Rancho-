@@ -35,9 +35,9 @@ describe('datos de la empresa tomados del RUT', () => {
     expect(out).toContain('Nit: 902.134.987-1');
     expect(out).not.toContain('Responsable de IVA');
   });
-  it('el aviso de Inicio pide lo que falta (dirección y teléfono), no el nombre', () => {
-    expect(mount(home.render()).querySelector('.notice').textContent).toContain('dirección y el teléfono');
-    saveCompany({ ...defaultCompany(), address: 'Calle 1' });
-    expect(mount(home.render()).querySelector('.notice')).toBeNull();
+  it('Inicio no pide completar datos de la empresa, falte lo que falte', () => {
+    const root = mount(home.render());
+    expect(root.querySelector('.notice')).toBeNull();
+    expect(root.textContent).not.toContain('Completa los datos');
   });
 });
