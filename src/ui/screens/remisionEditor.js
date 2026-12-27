@@ -1,4 +1,5 @@
 import { h, scrollIntoViewSoon } from '../dom.js';
+import { withClientSuggestions } from '../suggest.js';
 import { calcLine, calcQuote, toNumber } from '../../lib/totals.js';
 import { formatCOP, formatNumber, todayISO } from '../../lib/format.js';
 import { setGuard, setFlash } from '../nav.js';
@@ -87,8 +88,15 @@ export function render({ id, from } = {}) {
     if (added >= 0) scrollIntoViewSoon(itemsBox.children[added]);
   };
 
-  const clientField = (label, key, attrs = {}) => h('label', { class: 'field' }, h('span', {}, label),
-    h('input', { name: `client_${key}`, 'data-client': key, value: r.client[key] || '', onInput: (e) => { r.client[key] = e.target.value; }, ...attrs }));
+  const fillClient = (c) => {
+    const { name, nit, city, address, phone, email } = c;
+    r.client = { ...r.client, name, nit, city, address, phone, email };
+    for (const [k, v] of Object.entries(r.client)) { const el = form.querySelector(`[data-client="${k}"]`); if (el) el.value = v ?? ''; }
+  };
+  const clientField = (label, key, attrs = {}) => {
+    const input = h('input', { name: `client_${key}`, 'data-client': key, value: r.client[key] || '', onInput: (e) => { r.client[key] = e.target.value; }, ...attrs });
+    return h('label', { class: 'field' }, h('span', {}, label), key === 'name' ? withClientSuggestions(input, fillClient) : input);
+  };
   const clientPicker = h('select', { class: 'picker', onChange: (e) => {
     const c = clients.find((x) => x.id === e.target.value);
     if (!c) return;

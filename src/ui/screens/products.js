@@ -6,6 +6,7 @@ export function render() {
   return crudScreen({
     noun: { new: 'Nuevo producto', edit: 'Editar producto', saved: 'Producto' },
     fabLabel: 'Nuevo',
+    importKind: 'products',
     empty: { title: 'Aún no hay productos', hint: 'Toca “Nuevo” para agregar el primero.' },
     searchPlaceholder: 'Buscar por referencia o descripción…',
     fields: [

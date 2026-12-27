@@ -2,6 +2,7 @@ import { h, icon, field, formData } from '../dom.js';
 import { openPanel, closeSheet } from '../sheet.js';
 import { takeFlash, navigate } from '../nav.js';
 import { toast } from '../toast.js';
+import { openImportPanel } from '../importPanel.js';
 
 /**
  * Pantalla genérica de lista + formulario en un panel (se abre con el botón "+" flotante).
@@ -75,7 +76,8 @@ export function crudScreen(cfg) {
     flash = null;
   };
 
-  root.append(search, list, fab);
+  const importBtn = cfg.importKind && h('button', { type: 'button', class: 'btn ghost small', 'data-action': 'import', onClick: () => openImportPanel(cfg.importKind, paint) }, icon('upload'), ' Importar');
+  root.append(importBtn ? h('div', { class: 'row listtools' }, search, importBtn) : search, list, fab);
   paint();
   return root;
 }

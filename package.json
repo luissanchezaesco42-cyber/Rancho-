@@ -17,7 +17,8 @@
     "@fontsource/ibm-plex-sans": "^6.0.0",
     "firebase": "^13.5.1",
     "jspdf": "^4.2.1",
-    "jspdf-autotable": "^5.0.9"
+    "jspdf-autotable": "^5.0.9",
+    "read-excel-file": "^9.3.32"
   },
   "devDependencies": {
     "@capacitor/android": "^8.6.2",

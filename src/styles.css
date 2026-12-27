@@ -411,3 +411,19 @@ label.btn.is-disabled { opacity: .5; pointer-events: none; }
 .barlabel { cursor: pointer; } .barlabel.open { display: block; -webkit-line-clamp: unset; overflow: visible; }
 
 .rowdetail { display: block; font-weight: 400; margin-top: 2px; }
+
+.listtools .search { flex: 1 1 0; min-width: 0; }
+.import-sum { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.import-sum .warn { color: var(--err); }
+.import-problems ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 2px; font-size: .85rem; }
+.import-problems summary { cursor: pointer; font-weight: 500; }
+.check { display: flex; gap: 10px; align-items: flex-start; }
+.check input { margin-top: 3px; }
+
+.suggest-wrap { position: relative; display: block; }
+.suggest { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); max-height: 240px; overflow: auto; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
+.suggest[hidden] { display: none; }
+.suggest-item { display: grid; gap: 1px; padding: 10px 12px; border-radius: 8px; cursor: pointer; }
+.suggest-item span { font-size: .8rem; }
+.suggest-item.on, .suggest-item:active { background: var(--fill); }
+@media (hover: hover) { .suggest-item:hover { background: var(--fill); } }

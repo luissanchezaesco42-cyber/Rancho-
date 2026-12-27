@@ -91,6 +91,20 @@ export function saveClient(c) {
 }
 export const deleteClient = (id) => remove('clients', id);
 
+/** Guarda varios registros en una sola escritura (importación de tablas). Cada uno lleva `id` si es una actualización. */
+function bulk(key, records) {
+  const list = readList(key);
+  const byId = new Map(list.map((x, i) => [x.id, i]));
+  let added = 0; let updated = 0;
+  for (const r of records) {
+    if (r.id && byId.has(r.id)) { list[byId.get(r.id)] = r; updated += 1; } else { list.push({ ...r, id: newId() }); added += 1; }
+  }
+  write(key, list);
+  return { added, updated };
+}
+export const importClients = (records) => bulk('clients', records);
+export const importProducts = (records) => bulk('products', records);
+
 export const listProducts = () => readList('products');
 export function saveProduct(p) {
   const dup = findProductDuplicate(p, listProducts());

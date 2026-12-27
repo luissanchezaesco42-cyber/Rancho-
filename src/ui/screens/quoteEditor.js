@@ -1,4 +1,5 @@
 import { h, icon, scrollIntoViewSoon } from '../dom.js';
+import { withClientSuggestions } from '../suggest.js';
 import { readImage } from '../image.js';
 import { calcLine, calcQuote, toNumber } from '../../lib/totals.js';
 import { formatCOP, formatDate, formatDateTime, formatNumber, todayISO } from '../../lib/format.js';
@@ -114,9 +115,17 @@ export function render({ id } = {}) {
     },
   }, h('option', { value: '' }, '— Cliente guardado —'), clients.map((c) => h('option', { value: c.id }, c.name)));
 
-  const clientField = (label, key, attrs = {}) =>
-    h('label', { class: 'field' }, h('span', {}, label),
-      h('input', { name: `client_${key}`, 'data-client': key, value: q.client[key] || '', onInput: (e) => { q.client[key] = e.target.value; }, ...attrs }));
+  /** Rellena todos los datos del cliente elegido (sugerencia o lista) y deja el cursor donde sigue. */
+  const fillClient = (c) => {
+    const { name, nit, city, address, phone, email } = c;
+    q.client = { ...q.client, name, nit, city, address, phone, email };
+    for (const [k, v] of Object.entries(q.client)) { const el = form.querySelector(`[data-client="${k}"]`); if (el) el.value = v ?? ''; }
+    dirty = true;
+  };
+  const clientField = (label, key, attrs = {}) => {
+    const input = h('input', { name: `client_${key}`, 'data-client': key, value: q.client[key] || '', onInput: (e) => { q.client[key] = e.target.value; }, ...attrs });
+    return h('label', { class: 'field' }, h('span', {}, label), key === 'name' ? withClientSuggestions(input, fillClient) : input);
+  };
 
   // Anexos: fotos que salen como páginas al final del PDF
   q.attachments = q.attachments || [];
