@@ -1,9 +1,10 @@
 import { jsPDF } from 'jspdf';
 import { formatCOP } from './format.js';
 
-// Misma paleta que la app (ver docs/diseno.md): tinta, cobre y línea fina cálida
+// Misma paleta que la app (ver docs/diseno.md): tinta, dorado de la marca y línea fina cálida
 export const INK = [29, 32, 37];
-export const ACCENT = [178, 81, 27];
+export const ACCENT = [122, 92, 16];      // dorado oscuro de la marca (texto legible sobre blanco)
+export const GOLD = [208, 168, 80];        // dorado del logo (detalles)
 export const LINE = [196, 192, 184];
 export const MUTED = [100, 106, 115];
 export const M = 12; // margen
@@ -87,6 +88,7 @@ export function drawHeader(doc, company, label, number) {
   const bottom = Math.max(32, lastBaseline + 2);
 
   doc.setLineWidth(0.4).rect(bx, 10, 62, 20);
+  doc.setFillColor(...GOLD).rect(bx, 10, 62, 1.4, 'F');
   doc.setFont('helvetica', 'bold').setFontSize(11).setTextColor(...ACCENT);
   doc.text(label, bx + 31, 17.5, { align: 'center' });
   doc.setFontSize(14).setTextColor(...INK);

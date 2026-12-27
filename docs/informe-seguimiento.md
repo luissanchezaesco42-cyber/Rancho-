@@ -5,7 +5,7 @@ Estado de cada recomendación del informe. Orden de trabajo: coherencia de datos
 | # | Recomendación del informe | Estado |
 |---|---|---|
 | 2.1 | Menos tarjetas redondeadas; divisores finos en listados | Hecho (listas agrupadas con líneas finas) |
-| 2.2 | Reglas claras para el naranja de marca; paleta funcional | Hecho. Colores de estado del informe; cobre más oscuro por contraste (ver `diseno.md`) |
+| 2.2 | Reglas claras para el naranja de marca; paleta funcional | Hecho. Colores de estado del informe; (la paleta pasó después a negro y dorado del logo; ver docs/diseno.md) cobre más oscuro por contraste (ver `diseno.md`) |
 | 2.3 | Jerarquía tipográfica (Inter / IBM Plex Sans) | Hecho (IBM Plex Sans, 400/500/600, números tabulados) |
 | 2.4 / 8 | Móvil compacto, filtros accesibles, "Rechazada" visible | Hecho (indicadores más bajos; filtros en varias filas) |
 | 4 | Cada indicador explica su periodo | Hecho (encabezado con el mes; "Este mes" y "Pendiente ahora") |
