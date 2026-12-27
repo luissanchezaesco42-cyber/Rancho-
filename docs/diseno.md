@@ -50,7 +50,7 @@ Escala: 12 · 13 · 15 (texto) · 17 · 22 (título de pantalla) · 32 (cifra pr
 - **Hoja inferior y panel:** suben con la curva de cajón; solo el fondo oscuro se desvanece.
 
 ## Íconos de la app
-`docs/icono.svg`: hoja con tres líneas de cobre sobre pizarra `#2B303A`. Los PNG de Android se generan a partir de ese dibujo.
+El ícono y la pantalla de inicio de Android salen del logo de la empresa (`assets/logo-mejia.jpg`): en el ícono va solo la marca (casa con enchufe) sobre blanco, y en la pantalla de inicio el logo completo. Para regenerarlos: `python3 tools/make-icons.py` (requiere Pillow).
 
 ## Movimiento
 Ver la sección 12 de `styles.css`: transform y opacidad, curvas fuertes, menos de 300 ms, y versión reducida si el celular lo pide.
