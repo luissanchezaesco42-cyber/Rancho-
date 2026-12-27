@@ -223,3 +223,17 @@ describe('6. Identidad', () => {
     expect(document.querySelector('.side-foot').textContent).not.toMatch(/desarrollo/i);
   });
 });
+
+describe('7. Selector de imagen con el estilo de la app', () => {
+  it('Empresa usa un botón "Elegir imagen" y oculta el selector de archivo nativo', async () => {
+    const company = await import('../src/ui/screens/company.js');
+    const root = mount(company.render());
+    const inputs = root.querySelectorAll('input[type="file"]');
+    expect(inputs).toHaveLength(2); // logo y firma
+    for (const i of inputs) {
+      expect(i.classList.contains('visually-hidden')).toBe(true);
+      expect(i.closest('label.btn').textContent).toBe('Elegir imagen');
+    }
+    expect([...root.querySelectorAll('button')].map((b) => b.textContent)).toEqual(expect.arrayContaining(['Quitar logo', 'Quitar firma']));
+  });
+});

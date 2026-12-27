@@ -1,4 +1,4 @@
-import { h, field, formData } from '../dom.js';
+import { h, icon, field, formData } from '../dom.js';
 import { readImage } from '../image.js';
 import { loadCompany, saveCompany, sanitizePrefix, getNextNumber, setNextNumber, getNextRemisionNumber, setNextRemisionNumber } from '../../lib/store.js';
 
@@ -7,10 +7,17 @@ function imagePicker(label, get, set, removeLabel) {
   const preview = h('div', { class: 'logo-preview' });
   const paint = () => preview.replaceChildren(get() ? h('img', { src: get(), alt: label }) : h('span', { class: 'muted' }, 'Sin imagen'));
   paint();
+  // El selector de archivo nativo se oculta: se usa un botón con el estilo de la app.
+  const input = h('input', { type: 'file', accept: 'image/*', class: 'visually-hidden', 'data-action': 'pick-image', onChange: async (e) => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (f) { try { set(await readImage(f)); paint(); } catch (err) { alert(err.message); } }
+  } });
   return h('div', { class: 'field' },
     h('span', {}, label), preview,
-    h('input', { type: 'file', accept: 'image/*', onChange: async (e) => { const f = e.target.files[0]; if (f) { try { set(await readImage(f)); paint(); } catch (err) { alert(err.message); } } } }),
-    h('button', { type: 'button', class: 'btn ghost', onClick: () => { set(null); paint(); } }, removeLabel));
+    h('div', { class: 'row wrap' },
+      h('label', { class: 'btn' }, icon('upload'), 'Elegir imagen', input),
+      h('button', { type: 'button', class: 'btn ghost', onClick: () => { set(null); paint(); } }, removeLabel)));
 }
 
 export function render() {
