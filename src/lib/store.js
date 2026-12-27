@@ -35,7 +35,7 @@ function write(key, value) {
 const newId = () => crypto.randomUUID();
 
 export const defaultCompany = () => ({
-  name: '', nit: '', address: '', city: '', phone: '', email: '',
+  name: '', nit: '', taxNote: '', address: '', city: '', phone: '', email: '',
   logoDataUrl: null, signatureDataUrl: null, defaultIva: 19, quotePrefix: 'COT', remisionPrefix: 'REM', operator: '',
 });
 

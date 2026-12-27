@@ -48,6 +48,7 @@ export function render() {
     h('p', { class: 'muted' }, 'Aparecen en el encabezado de cada cotización.'),
     field('Nombre o razón social', 'name', c.name),
     field('NIT', 'nit', c.nit),
+    field('Responsabilidad tributaria (sale junto al NIT)', 'taxNote', c.taxNote),
     field('Dirección', 'address', c.address),
     field('Ciudad', 'city', c.city),
     field('Teléfono', 'phone', c.phone, { inputmode: 'tel' }),

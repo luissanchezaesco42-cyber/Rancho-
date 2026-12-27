@@ -75,7 +75,7 @@ export function drawHeader(doc, company, label, number) {
   const phone = company.phone && `Tel. ${company.phone}`;
   const both = [phone, company.email].filter(Boolean).join('   ');
   const contact = both && doc.getTextWidth(both) <= availW ? [both] : [phone, company.email].filter(Boolean);
-  const raw = [company.nit && `Nit: ${company.nit}`, [company.address, company.city].filter(Boolean).join(' - '), ...contact].filter(Boolean);
+  const raw = [[company.nit && `Nit: ${company.nit}`, company.taxNote].filter(Boolean).join(' · '), [company.address, company.city].filter(Boolean).join(' - '), ...contact].filter(Boolean);
   const infoLines = raw.flatMap((l) => doc.splitTextToSize(l, availW));
   let y = nameBaselines[nameBaselines.length - 1] + 5.5;
   const infoBaselines = infoLines.map((l) => {
