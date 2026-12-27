@@ -9,11 +9,17 @@ const monthLabel = (key) => { const [y, m] = key.split('-'); return `${MONTHS[Nu
 const cot = (n) => (n === 1 ? '1 cotización' : `${n} cotizaciones`);
 const kpi = (label, value, testid) => h('div', { class: 'stat' }, h('span', { class: 'muted' }, label), h('b', { 'data-t': testid }, value));
 
+/** Tocar un nombre largo lo muestra completo; volver a tocarlo lo recoge a dos líneas. */
+function toggleLabel(e) {
+  const el = e.currentTarget;
+  el.setAttribute('aria-expanded', String(el.classList.toggle('open')));
+}
+
 /** Fila con barra proporcional al máximo de la lista. */
 function barRow(label, sub, value, max, text, i = 0) {
   const pct = max > 0 ? Math.max(2, Math.round((value / max) * 100)) : 0;
   return h('div', { class: 'barrow' },
-    h('div', { class: 'row between top' }, h('span', { class: 'barlabel', title: label }, label), h('b', {}, text)),
+    h('div', { class: 'row between top' }, h('span', { class: 'barlabel', title: label, role: 'button', tabindex: '0', 'aria-expanded': 'false', onClick: toggleLabel, onKeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleLabel(e); } } }, label), h('b', {}, text)),
     h('div', { class: 'bar', role: 'presentation' }, h('i', { style: `width:${value > 0 ? pct : 0}%;--i:${i}` })),
     sub && h('span', { class: 'muted' }, sub));
 }

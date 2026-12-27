@@ -408,6 +408,17 @@ describe('12. Nombres largos en Reportes', () => {
     expect(label.textContent).toBe(name);
     expect(label.title).toBe(name);
   });
+  it('al tocar el nombre se muestra completo y al volver a tocarlo se recoge', () => {
+    const name = 'COMERCIALIZADORA INTERNACIONAL DE MATERIALES ELÉCTRICOS Y FERRETERÍA INDUSTRIAL DEL CARIBE S.A.S.';
+    seedQuote(base({ client: { name, nit: '1' } }));
+    const label = [...mount(reports.render()).querySelectorAll('.barlabel')].find((l) => l.title === name);
+    expect(label.getAttribute('aria-expanded')).toBe('false');
+    label.click();
+    expect(label.classList.contains('open')).toBe(true);
+    expect(label.getAttribute('aria-expanded')).toBe('true');
+    label.click();
+    expect(label.classList.contains('open')).toBe(false);
+  });
 });
 
 describe('13. Indicador de carga y errores al generar PDF', () => {
