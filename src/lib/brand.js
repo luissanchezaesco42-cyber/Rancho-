@@ -7,5 +7,4 @@ export const RUT = Object.freeze({
   name: 'CONSTRUCCIONES Y ELECTRICOS MEJIA E HIJOS S.A.S',
   nit: '902.134.987-1',
   city: 'Barranquilla, Atlántico',
-  taxNote: 'Responsable de IVA', // responsabilidad 48 del RUT
 });

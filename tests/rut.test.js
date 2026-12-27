@@ -29,13 +29,11 @@ describe('datos de la empresa tomados del RUT', () => {
     expect(c.name).toBe(RUT.name);
     expect(c.address).toBe('Calle 1');
   });
-  it('la responsabilidad de IVA del RUT sale junto al NIT en el PDF, y desaparece si se borra del documento', () => {
+  it('el PDF muestra solo el NIT, sin leyendas de responsabilidad tributaria', () => {
     const q = { id: 'x', number: 'COT-0001', date: '2026-12-01', validDays: 15, paymentTerms: '', seller: '', notes: '', client: { name: 'ACME' }, items: [] };
     const out = buildQuotePdf(q, loadCompany(), { compress: false }).output();
-    expect(out).toContain('Nit: 902.134.987-1 · Responsable de IVA');
-    const sinNota = buildQuotePdf(q, { ...loadCompany(), taxNote: '' }, { compress: false }).output();
-    expect(sinNota).toContain('Nit: 902.134.987-1');
-    expect(sinNota).not.toContain('Responsable de IVA');
+    expect(out).toContain('Nit: 902.134.987-1');
+    expect(out).not.toContain('Responsable de IVA');
   });
   it('el aviso de Inicio pide lo que falta (dirección y teléfono), no el nombre', () => {
     expect(mount(home.render()).querySelector('.notice').textContent).toContain('dirección y el teléfono');
